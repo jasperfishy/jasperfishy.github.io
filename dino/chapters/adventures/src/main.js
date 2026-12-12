@@ -1,26 +1,26 @@
-import { registerModule, getModule } from "./module-registry.js?v=du-b206df16c491b071";
-import { awardSticker, albumHTML, getExtras, STICKERS } from "./adv-kit.js?v=du-b206df16c491b071";
-import { mountBuilder } from "./modules/builder.js?v=du-b206df16c491b071";
-import { mountJigsaw } from "./modules/jigsaw.js?v=du-b206df16c491b071";
-import { mountFossil } from "./modules/fossil.js?v=du-b206df16c491b071";
-import { mountMemory } from "./modules/memory.js?v=du-b206df16c491b071";
-import { mountPicnic } from "./modules/picnic.js?v=du-b206df16c491b071";
-import { mountTrail } from "./modules/trail.js?v=du-b206df16c491b071";
-import { mountHatchling } from "./modules/hatchling.js?v=du-b206df16c491b071";
-import { mountShapeSafari } from "./modules/shape-safari.js?v=du-b206df16c491b071";
-import { mountDinoBeat } from "./modules/dino-beat.js?v=du-b206df16c491b071";
-import { mountHabitatBuilder } from "./modules/habitat-builder.js?v=du-b206df16c491b071";
-import { mountStorybook } from "./modules/storybook.js?v=du-b206df16c491b071";
-import { mountDinoDiscoveries, PREHISTORIC_CREATURES, speciesFor } from "./modules/dino-discoveries.js?v=du-b206df16c491b071";
-import { mountDinoCare } from "./modules/dino-care.js?v=du-b206df16c491b071";
-import { mountMummyCozyCorner } from "./modules/mummy-cozy-corner.js?v=du-b206df16c491b071";
-import { mountMoonbeamRescue } from "./modules/moonbeam-rescue.js?v=du-b206df16c491b071";
-import { mountDinoParade } from "./modules/dino-parade.js?v=du-b206df16c491b071";
-import { mountDaddyChase } from "./modules/daddy-chase.js?v=du-b206df16c491b071";
-import { mountDinoQuest } from "./modules/dino-quest.js?v=du-b206df16c491b071";
-import { mountDinoRescue } from "./modules/dino-rescue.js?v=du-b206df16c491b071";
-import { mountDinoConstellations } from "./modules/dino-constellations.js?v=du-b206df16c491b071";
-import { mountSkyMail, mountWeatherWorkshop } from "./modules/wonder-activities.js?v=du-b206df16c491b071";
+import { registerModule, getModule } from "./module-registry.js?v=du-c435db6d3e5da08d";
+import { awardSticker, albumHTML, getExtras, STICKERS } from "./adv-kit.js?v=du-c435db6d3e5da08d";
+import { mountBuilder } from "./modules/builder.js?v=du-c435db6d3e5da08d";
+import { mountJigsaw } from "./modules/jigsaw.js?v=du-c435db6d3e5da08d";
+import { mountFossil } from "./modules/fossil.js?v=du-c435db6d3e5da08d";
+import { mountMemory } from "./modules/memory.js?v=du-c435db6d3e5da08d";
+import { mountPicnic } from "./modules/picnic.js?v=du-c435db6d3e5da08d";
+import { mountTrail } from "./modules/trail.js?v=du-c435db6d3e5da08d";
+import { mountHatchling } from "./modules/hatchling.js?v=du-c435db6d3e5da08d";
+import { mountShapeSafari } from "./modules/shape-safari.js?v=du-c435db6d3e5da08d";
+import { mountDinoBeat } from "./modules/dino-beat.js?v=du-c435db6d3e5da08d";
+import { mountHabitatBuilder } from "./modules/habitat-builder.js?v=du-c435db6d3e5da08d";
+import { mountStorybook } from "./modules/storybook.js?v=du-c435db6d3e5da08d";
+import { mountDinoDiscoveries, PREHISTORIC_CREATURES, speciesFor } from "./modules/dino-discoveries.js?v=du-c435db6d3e5da08d";
+import { mountDinoCare } from "./modules/dino-care.js?v=du-c435db6d3e5da08d";
+import { mountMummyCozyCorner } from "./modules/mummy-cozy-corner.js?v=du-c435db6d3e5da08d";
+import { mountMoonbeamRescue } from "./modules/moonbeam-rescue.js?v=du-c435db6d3e5da08d";
+import { mountDinoParade } from "./modules/dino-parade.js?v=du-c435db6d3e5da08d";
+import { mountDaddyChase } from "./modules/daddy-chase.js?v=du-c435db6d3e5da08d";
+import { mountDinoQuest } from "./modules/dino-quest.js?v=du-c435db6d3e5da08d";
+import { mountDinoRescue } from "./modules/dino-rescue.js?v=du-c435db6d3e5da08d";
+import { mountDinoConstellations } from "./modules/dino-constellations.js?v=du-c435db6d3e5da08d";
+import { mountSkyMail, mountWeatherWorkshop } from "./modules/wonder-activities.js?v=du-c435db6d3e5da08d";
 
 const STORAGE_KEY = "dinosaur-universe-player-v1";
 const EMBEDDED = window.self !== window.top;
@@ -999,7 +999,13 @@ if (EMBEDDED) {
 }
 
 if (!EMBEDDED && "serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); });
+  // The release build stamps ./sw.js with a new CACHE_NAME per revision, so a
+  // fresh worker does mean a fresh cache. But it stamps the file, not the URL, and
+  // a registration fetch is allowed to answer from the HTTP cache — so without
+  // this the browser can keep handing back the script it first met, whose cache
+  // name never changes, and the new build is never installed. update-manager.js:97
+  // already asks for the hub's worker this way; this one did not.
+  window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(function () {}); });
 }
 
 if (EMBEDDED) app.innerHTML = '<p class="embedded-loading">Opening your dinosaur adventure…</p>';

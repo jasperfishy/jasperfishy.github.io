@@ -1,6 +1,6 @@
 /* Fossil Explorer — a real dig site. Brush the soil away with your finger or mouse (it is a scratch-off canvas),
  * find every bone, spot the hidden treasures, then watch the skeleton wake up as the dinosaur it belonged to. */
-import { createPlay, collect, collection, getExtras, escapeText } from "../adv-kit.js?v=du-b206df16c491b071";
+import { createPlay, collect, collection, getExtras, escapeText } from "../adv-kit.js?v=du-c435db6d3e5da08d";
 
 const SVGNS = "http://www.w3.org/2000/svg";
 const W = 360, H = 240;
@@ -96,7 +96,8 @@ export function skeleton(key) {
   d.neck.forEach((p, i) => vert(neck, p[0], p[1], 6 - Math.min(2, i * .4)));
   g.appendChild(neck); pieces.push({ label: "neck", node: neck, pts: d.neck.map((p) => p) });
   // arm
-  if (d.arm) { const a = el("g", {}); a.appendChild(el("path", { d: "M" + d.arm[0].join(",") + "L" + d.arm[1].join(","), stroke: "#a89468", "stroke-width": 7, "stroke-linecap": "round" })); a.appendChild(el("path", { d: "M" + d.arm[0].join(",") + "L" + d.arm[1].join(","), stroke: "#fbf3dc", "stroke-width": 3.4, "stroke-linecap": "round" })); g.appendChild(a); }
+  let armNode = null;
+  if (d.arm) { const a = armNode = el("g", {}); a.appendChild(el("path", { d: "M" + d.arm[0].join(",") + "L" + d.arm[1].join(","), stroke: "#a89468", "stroke-width": 7, "stroke-linecap": "round" })); a.appendChild(el("path", { d: "M" + d.arm[0].join(",") + "L" + d.arm[1].join(","), stroke: "#fbf3dc", "stroke-width": 3.4, "stroke-linecap": "round" })); g.appendChild(a); }
   // skull
   const [sx, sy, rx, ry] = d.skull;
   const skull = el("g", {});
@@ -108,8 +109,61 @@ export function skeleton(key) {
   skull.appendChild(el("circle", { cx: sx - rx * .15, cy: sy - ry * .15, r: Math.max(3, ry * .32), fill: "#6a5a3c" }));
   skull.appendChild(el("path", { d: "M" + (sx + rx * .25) + "," + (sy + ry * .55) + "h" + rx * .75 + "m-" + rx * .6 + ",0v4m" + rx * .2 + ",-4v4m" + rx * .2 + ",-4v4", stroke: "#a89468", "stroke-width": 2.2, fill: "none", "stroke-linecap": "round" }));
   g.appendChild(skull); pieces.push({ label: "skull", node: skull, pts: [[sx, sy], [sx - rx * .5, sy], [sx + rx * .5, sy]] });
+  if (armNode) pieces.forEach((p) => { if (p.label === "ribs") p.also = armNode; });
   pieces.forEach((p) => { const xs = p.pts.map((q) => q[0]), ys = p.pts.map((q) => q[1]); p.c = [(Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2]; });
   return { g: g, pieces: pieces };
+}
+
+/* ---------------------------------------------------------------- the museum
+   Digs only keep the last 24 in the shared log, so the museum has its own small
+   store: one entry per skeleton ever completed. Digs finished before the museum
+   existed still count. */
+const MUSEUM_KEY = "dinosaur-universe-fossil-museum-v1";
+function loadMuseum() {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(MUSEUM_KEY) || "{}") || {}; } catch (e) { m = {}; }
+  collection("digs").forEach(function (d) {
+    if (d && d.dino && SPECIES[d.dino] && !m[d.dino]) m[d.dino] = { stars: d.stars || 1, sites: d.site ? [d.site] : [], count: 1 };
+  });
+  return m;
+}
+function saveMuseum(key, site, stars) {
+  const m = loadMuseum();
+  const e = m[key] || { stars: 0, sites: [], count: 0 };
+  e.stars = Math.max(e.stars || 0, stars);
+  e.count = (e.count || 0) + 1;
+  if (e.sites.indexOf(site) < 0) e.sites.push(site);
+  m[key] = e;
+  try { localStorage.setItem(MUSEUM_KEY, JSON.stringify(m)); } catch (err) { /* storage full or blocked: the dig still counted */ }
+  return m;
+}
+function miniSkeleton(key) {
+  const svg = el("svg", { viewBox: "0 0 " + W + " " + H, "aria-hidden": "true", focusable: "false" });
+  svg.appendChild(skeleton(key).g);
+  return svg;
+}
+function buildMuseum(m) {
+  const got = ORDER.filter(function (k) { return m[k]; }).length;
+  const wrap = document.createElement("section");
+  wrap.className = "fx-museum";
+  wrap.setAttribute("aria-label", "Your museum: " + got + " of " + ORDER.length + " skeletons found");
+  const h = document.createElement("p");
+  h.className = "fx-museum-h";
+  h.innerHTML = "<b>Your museum</b> &middot; " + got + " of " + ORDER.length + " skeletons";
+  wrap.appendChild(h);
+  const row = document.createElement("div");
+  row.className = "fx-museum-row";
+  ORDER.forEach(function (k) {
+    const fig = document.createElement("figure");
+    fig.className = "fx-slot " + (m[k] ? "on" : "off");
+    fig.appendChild(miniSkeleton(k));
+    const cap = document.createElement("figcaption");
+    cap.innerHTML = m[k] ? "<b>" + SPECIES[k].name + "</b><br>" + window.DUICONS.stars(m[k].stars || 1) : "Not found yet";
+    fig.appendChild(cap);
+    row.appendChild(fig);
+  });
+  wrap.appendChild(row);
+  return wrap;
 }
 
 export function mountFossil(context) {
@@ -125,15 +179,25 @@ export function mountFossil(context) {
   });
   const board = play.board;
   let weatherOff = null;
+  const chal = context.challenge || 1;
+  const motion = function () { return F.motionOK ? F.motionOK() : true; };
+  const buzz = function (pattern) { try { if (motion() && navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* not every device can buzz */ } };
 
   /* the branch: which site a child digs changes the bones, the soil and the weather */
   function showSites() {
+    const museum = loadMuseum();
     board.innerHTML = '<div class="fx-sites"><p class="fx-sites-q" style="text-align:center;font-weight:900;margin:6px 0 10px">Choose where to dig today — every site hides different bones!</p>' +
       '<div class="fx-site-row" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">' + open.map(function (s, i) {
-        return '<button type="button" class="pk-btn fx-site" data-site="' + i + '" style="max-width:190px;display:grid;gap:2px;justify-items:center;padding:12px 14px"><span style="font-size:34px">' + s.icon + "</span><b>" + s.name + '</b><small style="font-weight:700;opacity:.75;font-size:11px">' + s.line + "</small></button>";
+        const have = s.species.filter(function (k) { return museum[k]; }).length;
+        const fresh = have < s.species.length;
+        return '<button type="button" class="pk-btn fx-site" data-site="' + i + '" style="max-width:190px;display:grid;gap:2px;justify-items:center;padding:12px 14px;position:relative">' +
+          (fresh ? '<em class="fx-new-tag">New find!</em>' : "") +
+          '<span style="font-size:34px">' + s.icon + "</span><b>" + s.name + '</b><small style="font-weight:700;opacity:.75;font-size:11px">' + s.line + "</small>" +
+          '<small class="fx-site-prog">' + have + " of " + s.species.length + " skeletons found</small></button>";
       }).join("") + "</div>" +
       '<p class="fx-shelf-note" style="text-align:center;font-size:12px;font-weight:800;margin:10px 0 0">' + layers + " layer" + (layers > 1 ? "s" : "") + " of earth to get through · " +
       (bestStars ? "your best here: " + window.DUICONS.stars(bestStars) : "no dig finished here yet!") + (digs.length ? " · <b>" + digs.length + "</b> digs in your log" : "") + "</p></div>";
+    board.querySelector(".fx-sites").appendChild(buildMuseum(museum));
     play.hint("Tap a dig site to start. " + layers + " layers of soil, with treasures hidden in every one!", true);
     board.querySelectorAll(".fx-site").forEach(function (b, i) {
       if (F.anim) F.anim(b, [{ opacity: 0, transform: "translateY(24px) scale(.7)" }, { opacity: 1, transform: "none" }], { duration: 440, delay: i * 90, easing: "cubic-bezier(.2,.9,.3,1.3)", fill: "backwards" });
@@ -150,6 +214,7 @@ export function mountFossil(context) {
   function banner(strong, small, ms) {
     const el = document.createElement("div");
     el.className = "pk-banner fx-part";
+    el.style.pointerEvents = "none"; // a banner must never swallow the taps that crack the rock
     el.innerHTML = "<strong>" + escapeText(strong) + "</strong><small>" + escapeText(small) + "</small>";
     play.scene.appendChild(el);
     if (F.sfx) F.sfx.drum(4);
@@ -158,13 +223,19 @@ export function mountFossil(context) {
 
   /* ---------------------------------------------------- one dig, several layers */
   function startDig(site) {
-    const key = site.species[(context.level - 1) % site.species.length];
+    // the first dig at a site goes for a skeleton the museum doesn't have yet
+    const museumBefore = loadMuseum();
+    const fresh = site.species.filter(function (k) { return !museumBefore[k]; });
+    const pool = fresh.length ? fresh : site.species;
+    const key = pool[((context.level || 1) - 1) % pool.length];
     const data = SPECIES[key];
+    const firstTime = !museumBefore[key];
     board.innerHTML = '<div class="fx-tools"><button type="button" class="pk-btn on" data-tool="34" aria-label="Big brush">🖌️ Big</button>' +
       '<button type="button" class="pk-btn" data-tool="18" aria-label="Little brush">✏️ Little</button>' +
       '<button type="button" class="pk-btn" data-tool="blow" aria-label="Blow the dust away">💨 Blow</button>' +
       '<button type="button" class="pk-btn fx-lens" data-icon="search" data-size="20" aria-label="Magnifying glass hint"></button></div>' +
-      '<div class="fx-dig"><svg class="fx-rock" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true"></svg><canvas class="fx-soil" aria-label="Soil to brush away"></canvas><div class="fx-treasures"></div><div class="fx-ping" hidden></div></div>' +
+      '<div class="fx-wrap"><div class="fx-dig"><svg class="fx-rock" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true"></svg><canvas class="fx-soil" tabindex="0" aria-label="Soil to brush away. Drag to brush, or use the arrow keys."></canvas><div class="fx-treasures"></div><i class="fx-kcur" hidden></i><div class="fx-ping" hidden></div></div>' +
+      '<aside class="fx-card" aria-label="Specimen card"><p class="fx-card-t">Mystery dinosaur</p><svg class="fx-card-art" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true"></svg><p class="fx-card-s">Every bone you find lights up here.</p></aside></div>' +
       '<div class="fx-shelf" aria-live="polite"><span class="fx-found"><b>0</b> of <i></i> bones</span><span class="fx-trs">Treasures: <b>0</b></span>' +
       '<span class="fx-layer-chip" style="padding:4px 12px;border-radius:99px;background:#fff3c9;font-weight:900">Layer <b>1</b> of ' + layers + "</span></div>";
     const dig = board.querySelector(".fx-dig"), rock = board.querySelector(".fx-rock"), cv = board.querySelector(".fx-soil"), tre = board.querySelector(".fx-treasures"), ping = board.querySelector(".fx-ping");
@@ -174,6 +245,17 @@ export function mountFossil(context) {
     const sk = skeleton(key);
     rock.appendChild(sk.g);
     const pieces = sk.pieces;
+    // the specimen card: the same skeleton as a ghost outline that fills in as bones are found
+    const card = board.querySelector(".fx-card"), cardTitle = board.querySelector(".fx-card-t"), cardNote = board.querySelector(".fx-card-s");
+    const bp = skeleton(key);
+    board.querySelector(".fx-card-art").appendChild(bp.g);
+    bp.pieces.forEach(function (p) { p.node.setAttribute("class", "fx-bp-piece"); if (p.also) p.also.setAttribute("class", "fx-bp-piece"); });
+    function lightPiece(i) {
+      const q = bp.pieces[i];
+      if (!q) return;
+      q.node.setAttribute("class", "fx-bp-piece on");
+      if (q.also) q.also.setAttribute("class", "fx-bp-piece on");
+    }
     // bones are shared out across the layers, so a deeper dig really is more digging
     const perLayer = Math.ceil(pieces.length / layers);
     pieces.forEach(function (p, i) { p.layer = Math.min(layers, 1 + Math.floor(i / perLayer)); });
@@ -205,7 +287,7 @@ export function mountFossil(context) {
         });
       }
     }
-    addGems(Math.min(4, 2 + Math.floor(context.challenge / 3)));
+    addGems(Math.min(4, 2 + Math.floor(chal / 3)));
     board.querySelector(".fx-found i").textContent = pieces.length;
     drift(site);
 
@@ -261,10 +343,29 @@ export function mountFossil(context) {
       if (F.burst) F.burst(e.clientX, e.clientY, { kind: "dust", n: n || 3, scale: 0.8 });
       if (F.sfx && now - lastScrape > 500) { lastScrape = now; F.sfx.scrape(); }
     }
-    cv.addEventListener("pointerdown", function (e) { down = true; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } const p = pos(e); lx = p[0]; ly = p[1]; erase(lx, ly, lx, ly); dust(e, tool === "blow" ? 8 : 3); check(); });
-    cv.addEventListener("pointermove", function (e) { if (!down) return; const p = pos(e); erase(lx, ly, p[0], p[1]); lx = p[0]; ly = p[1]; dust(e); if (performance.now() - lastCheck > 140) check(); });
+    let crust = null, idleTimer = 0, idleN = 0;
+    cv.addEventListener("pointerdown", function (e) { if (crust || done) return; down = true; armIdle(); try { cv.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } const p = pos(e); lx = p[0]; ly = p[1]; erase(lx, ly, lx, ly); dust(e, tool === "blow" ? 8 : 3); check(); });
+    cv.addEventListener("pointermove", function (e) { if (!down || crust) return; armIdle(); const p = pos(e); erase(lx, ly, p[0], p[1]); lx = p[0]; ly = p[1]; dust(e); if (performance.now() - lastCheck > 140) check(); });
     const up = function () { down = false; check(); };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", up);
+
+    // keyboard digging: the arrow keys move a brush, so the dig works without a finger or mouse
+    let kx = 0, ky = 0, kUsed = false;
+    const kcur = board.querySelector(".fx-kcur");
+    cv.addEventListener("keydown", function (e) {
+      const step = e.shiftKey ? 12 : 26;
+      const dir = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (!dir || crust || done) return;
+      e.preventDefault();
+      if (!kUsed) { kUsed = true; kx = cw / 2; ky = ch / 2; }
+      const nx = Math.max(0, Math.min(cw, kx + dir[0])), ny = Math.max(0, Math.min(ch, ky + dir[1]));
+      erase(kx, ky, nx, ny); kx = nx; ky = ny;
+      kcur.hidden = false; kcur.style.left = (kx / cw * 100) + "%"; kcur.style.top = (ky / ch * 100) + "%";
+      const r = cv.getBoundingClientRect();
+      dust({ clientX: r.left + kx / cw * r.width, clientY: r.top + ky / ch * r.height });
+      armIdle(); check();
+    });
+    cv.addEventListener("blur", function () { kcur.hidden = true; });
 
     function cleared(ux, uy) {
       const x = Math.floor(ux / W * cw * dpr), y = Math.floor(uy / H * ch * dpr);
@@ -284,6 +385,8 @@ export function mountFossil(context) {
         const n = p.pts.filter(function (q) { return cleared(q[0], q[1]); }).length;
         if (n / p.pts.length >= 0.6) {
           p.found = true; found += 1;
+          lightPiece(pieces.indexOf(p)); buzz([16, 40, 16]);
+          card.classList.add("lit"); window.setTimeout(function () { card.classList.remove("lit"); }, 600);
           board.querySelector(".fx-found b").textContent = found;
           board.querySelector(".fx-found").classList.add("pop"); window.setTimeout(function () { board.querySelector(".fx-found").classList.remove("pop"); }, 400);
           play.good({ x: r.left + p.c[0] / W * r.width, y: r.top + p.c[1] / H * r.height }, { text: found === pieces.length ? "Every bone!" : "Found the " + p.label + "!" });
@@ -318,7 +421,110 @@ export function mountFossil(context) {
       gems.forEach(function (g) { if (!g.got) { g.shown = false; g.b.disabled = true; g.b.classList.remove("show"); g.b.style.visibility = ""; } });
       addGems(1);
       paintSoil();
-      play.say("New earth! Keep brushing — the " + site.name + " hides its best bones deep.", 3400);
+      down = false;
+      addCrust();
+      play.say("New earth! Hard rock lies on top: tap each stone plate twice to crack it, then brush.", 4200);
+      play.hint("Tap each stone plate twice to crack it open, then brush the soil under it.", true);
+    }
+
+    /* ---- the rock crust: from the second layer down, stone must be cracked before the soil can be brushed.
+       A tap game for the little ones' hands, and a change of pace in a long dig. ---- */
+    const CRUST = ["0,0 130,0 110,95 0,80", "130,0 250,0 235,100 110,95", "250,0 360,0 360,90 235,100", "0,80 110,95 120,240 0,240", "110,95 235,100 250,240 120,240", "235,100 360,90 360,240 250,240"];
+    function addCrust() {
+      if (crust) crust.svg.remove();
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "fx-slab");
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.innerHTML = '<defs><linearGradient id="fxs" x2="0" y2="1"><stop stop-color="' + site.rock[0] + '"/><stop offset="1" stop-color="' + site.rock[1] + '"/></linearGradient></defs>';
+      crust = { svg: svg, left: CRUST.length };
+      CRUST.forEach(function (poly, i) {
+        const pts = poly.split(" ").map(function (s) { return s.split(",").map(Number); });
+        const cx = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length, cy = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "fx-plate");
+        g.setAttribute("tabindex", "0");
+        g.setAttribute("role", "button");
+        g.setAttribute("aria-label", "Hard rock, plate " + (i + 1) + " of " + CRUST.length + ". Tap twice to crack it.");
+        g.innerHTML = '<polygon class="fx-plate-face" points="' + poly + '" fill="url(#fxs)" stroke="rgba(30,18,8,.65)" stroke-width="4" stroke-linejoin="round"/>' +
+          '<polygon points="' + poly + '" fill="rgba(255,255,255,.14)" transform="translate(' + ((cx - 180) * -.06).toFixed(1) + ',' + ((cy - 120) * -.06).toFixed(1) + ') scale(.94)" style="transform-origin:' + cx + 'px ' + cy + 'px"/>' +
+          '<path class="fx-crack" d="M' + (cx - 26) + "," + (cy - 12) + "l14,10l-8,12l18,10l-6,16l16,8M" + (cx - 6) + "," + (cy + 8) + "l22,-6l8,-16" + '" fill="none" stroke="rgba(20,10,4,.85)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
+        const pl = { g: g, hits: 0, cx: cx, cy: cy };
+        g.addEventListener("pointerdown", function (e) { e.preventDefault(); tapPlate(pl, e); });
+        g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tapPlate(pl, null); } });
+        svg.appendChild(g);
+        crust.plates = (crust.plates || []).concat(pl);
+      });
+      dig.appendChild(svg);
+      armIdle();
+    }
+    function tapPlate(pl, e) {
+      if (pl.hits >= 2 || !crust) return;
+      pl.hits += 1;
+      armIdle();
+      const r = pl.g.getBoundingClientRect();
+      const x = e && e.clientX ? e.clientX : r.left + r.width / 2, y = e && e.clientY ? e.clientY : r.top + r.height / 2;
+      if (pl.hits === 1) {
+        pl.g.classList.add("cracked");
+        pl.g.setAttribute("aria-label", "Cracked rock. Tap once more to break it.");
+        if (F.sfx) F.sfx.tap();
+        if (F.burst) F.burst(x, y, { kind: "dust", n: 6, scale: 0.9 });
+        buzz(14);
+        if (motion() && pl.g.animate) pl.g.animate([{ transform: "translate(0,0)" }, { transform: "translate(-3px,1px)" }, { transform: "translate(3px,-1px)" }, { transform: "translate(0,0)" }], { duration: 220 });
+      } else {
+        const slab = crust;
+        pl.g.classList.add("broken");
+        pl.g.setAttribute("tabindex", "-1");
+        pl.g.setAttribute("aria-hidden", "true");
+        if (F.sfx) F.sfx.drum(3);
+        if (F.burst) F.burst(x, y, { kind: "dust", n: 14, scale: 1.1 });
+        buzz(30);
+        if (motion() && pl.g.animate) {
+          const dir = pl.cx < 180 ? -1 : 1;
+          const a = pl.g.animate([{ transform: "translate(0,0) rotate(0deg)", opacity: 1 }, { transform: "translate(" + (dir * 40) + "px,220px) rotate(" + (dir * 28) + "deg)", opacity: 0 }], { duration: 560, easing: "cubic-bezier(.5,0,1,.6)", fill: "forwards" });
+          a.onfinish = function () { pl.g.style.visibility = "hidden"; };
+        } else pl.g.style.visibility = "hidden";
+        slab.left -= 1;
+        if (slab.left <= 0) openCrust(slab);
+      }
+    }
+    function openCrust(slab) {
+      window.setTimeout(function () {
+        slab.svg.remove();
+        if (crust === slab) crust = null;
+        play.say("The rock is open! Now brush the soil away.", 3200);
+        play.hint("Drag your finger across the soil like a brush. Stuck? Tap the magnifying glass.", true);
+        armIdle();
+      }, motion() ? 520 : 0);
+    }
+
+    /* ---- gentle help: if a child stalls, point at where to go next, a few times, never nagging ---- */
+    function armIdle() {
+      window.clearTimeout(idleTimer);
+      if (done || !board.isConnected) return;
+      idleTimer = window.setTimeout(idleHelp, 9000);
+    }
+    function idleHelp() {
+      if (done || !board.isConnected) return;
+      idleN += 1;
+      if (crust) {
+        const p = crust.plates.filter(function (q) { return q.hits < 2; })[0];
+        if (p) { p.g.classList.add("nudge"); window.setTimeout(function () { p.g.classList.remove("nudge"); }, 1300); }
+        play.say("Tap the stone to crack it!", 2600);
+      } else {
+        const left = pieces.filter(function (p) { return !p.found && p.layer === layer; });
+        if (left.length) {
+          // point at the bone that is closest to being clear
+          let best = left[0], bestN = -1;
+          left.forEach(function (p) { const n = p.pts.filter(function (q) { return cleared(q[0], q[1]); }).length / p.pts.length; if (n > bestN) { bestN = n; best = p; } });
+          ping.hidden = false;
+          ping.style.left = (best.c[0] / W * 100) + "%"; ping.style.top = (best.c[1] / H * 100) + "%";
+          ping.classList.remove("on"); void ping.offsetWidth; ping.classList.add("on");
+          play.say("Try brushing near the glow!", 2800);
+          window.setTimeout(function () { ping.hidden = true; }, 3600);
+        }
+      }
+      if (idleN < 4) armIdle();
     }
     board.querySelector(".fx-lens").addEventListener("click", function () {
       const left = pieces.filter(function (p) { return !p.found && p.layer === layer; });
@@ -333,11 +539,18 @@ export function mountFossil(context) {
       window.setTimeout(function () { ping.hidden = true; }, 3600);
     });
 
+    armIdle();
+
     // ---- it's the whole skeleton! ----
     function finish() {
       done = true;
+      window.clearTimeout(idleTimer);
       cv.style.pointerEvents = "none";
       cv.classList.add("fx-fade");
+      card.classList.add("done");
+      cardTitle.textContent = data.name;
+      cardNote.textContent = firstTime ? "New for your museum!" : "Back in your museum again.";
+      buzz([30, 50, 30, 50, 80]);
       if (weatherOff) weatherOff();
       const r = dig.getBoundingClientRect();
       if (F.sfx) F.sfx.win();
@@ -351,12 +564,13 @@ export function mountFossil(context) {
         dig.appendChild(live);
         if (F.sfx) (key === "trex" ? F.sfx.roar : F.sfx.chirp)();
         const cap = document.createElement("p");
-        cap.className = "fx-cap"; cap.innerHTML = "<b>" + data.name + "</b> at the " + site.name + "<br>" + data.fact;
+        cap.className = "fx-cap"; cap.innerHTML = "<b>" + data.name + "</b> at the " + site.name + "<br>" + data.fact + (firstTime ? '<br><em class="fx-new-tag">New for your museum!</em>' : "");
         board.appendChild(cap);
         F.pop && F.pop(cap);
       }, 1300);
       const all = gems.length;
       const stars = trs >= all ? 3 : trs >= Math.ceil(all / 2) ? 2 : 1;
+      saveMuseum(key, site.id, stars);
       collect("digs", { site: site.id, dino: key, bones: pieces.length, treasures: trs, layers: layers, stars: stars });
       window.setTimeout(function () {
         play.finish("You brushed through " + layers + " layer" + (layers > 1 ? "s" : "") + " at the " + site.name + ", found all " + pieces.length + " bones and " + trs + " treasure" + (trs === 1 ? "" : "s") + "!", { stars: stars });

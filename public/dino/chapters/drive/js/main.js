@@ -164,6 +164,9 @@ document.querySelector("#btnRace").addEventListener("click", () => {
 });
 document.querySelector("#btnRun").addEventListener("click", () => {
   saveState(state);
+  // Replacing this document rather than opening a frame keeps the hub shell
+  // intact: the run asks for settings through DUKit.ready() like any other
+  // Phaser page, and the hub's back button returns to the map, not to here.
   location.href = "../car-studio-phaser/index.html";
 });
 document.querySelector("#btnHome").addEventListener("click", () => {

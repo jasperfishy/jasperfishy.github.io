@@ -269,3 +269,56 @@
 .bd-exhibit figcaption { display: grid; gap: 0; font-size: 13px; } .bd-exhibit small { color: var(--muted); font-size: 11px; }
 .bd-empty { grid-column: 1 / -1; text-align: center; padding: 24px; color: var(--muted); font-weight: 800; }
 .pk-board > .bd-done { display: block; margin: 10px auto 0; }
+
+
+/* ---- Fossil Explorer: expedition upgrade (specimen card, museum, rock crust) ---- */
+.fx-wrap { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: flex-start; }
+.fx-wrap .fx-dig { flex: 1 1 300px; max-width: 480px; margin: 0; }
+.fx-card { flex: 0 1 190px; min-width: 150px; padding: 10px 12px 12px; border-radius: 18px; text-align: center; color: #eaf4ff; background: linear-gradient(#2d4256, #1f2e3d); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .14), 0 5px 0 rgba(24, 62, 64, .18); transition: transform .25s ease; }
+.fx-card.lit { transform: scale(1.04); }
+.fx-card-t { margin: 0 0 6px; font-weight: 900; font-size: .95rem; letter-spacing: .02em; }
+.fx-card-s { margin: 6px 0 0; font-size: 11.5px; font-weight: 800; opacity: .85; }
+.fx-card.done .fx-card-t, .fx-card.done .fx-card-s { color: #ffe08a; opacity: 1; }
+.fx-card-art { display: block; width: 100%; height: auto; border-radius: 10px; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .08) 0 1px, transparent 1px 14px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .08) 0 1px, transparent 1px 14px); }
+.fx-bp-piece { opacity: .24; transition: opacity .5s ease; }
+.fx-bp-piece.on { opacity: 1; transform-box: fill-box; transform-origin: center; animation: fx-bp-pop .6s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes fx-bp-pop { from { transform: scale(1.3); } to { transform: scale(1); } }
+
+.fx-new-tag { font-style: normal; font-size: 11px; font-weight: 900; padding: 2px 9px; border-radius: 99px; background: #ffd45e; color: #4a3200; box-shadow: 0 2px 0 rgba(74, 50, 0, .25); }
+.fx-site .fx-new-tag { position: absolute; top: -9px; right: -6px; z-index: 1; }
+.fx-site-prog { font-weight: 800; font-size: 11px; opacity: .85; }
+
+.fx-museum { max-width: 560px; margin: 14px auto 0; padding: 10px 12px 12px; border-radius: 20px; color: #fff3d6; background: linear-gradient(#3b2e22, #2a2018); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .12), 0 5px 0 rgba(24, 62, 64, .18); }
+.fx-museum-h { margin: 0 0 8px; text-align: center; font-weight: 800; }
+.fx-museum-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+.fx-slot { margin: 0; text-align: center; }
+.fx-slot > svg { display: block; width: 100%; height: auto; border-radius: 10px; background: rgba(255, 255, 255, .08); }
+.fx-slot.off > svg { opacity: .3; filter: grayscale(1) brightness(.6); }
+.fx-slot figcaption { margin-top: 3px; font-size: 11px; font-weight: 800; line-height: 1.25; }
+.fx-slot figcaption svg { display: inline-block; width: 13px; height: 13px; margin: 0 1px; vertical-align: -2px; }
+
+.fx-slab { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; touch-action: manipulation; }
+.fx-plate { cursor: pointer; outline: none; }
+.fx-plate:focus-visible .fx-plate-face { stroke: #ffd45e; stroke-width: 6; }
+.fx-plate .fx-crack { opacity: 0; transition: opacity .15s ease; }
+.fx-plate.cracked .fx-crack { opacity: 1; }
+.fx-plate.nudge { transform-box: fill-box; transform-origin: center; animation: fx-nudge .5s ease-in-out 2; }
+@keyframes fx-nudge { 50% { transform: translateY(-5px); } }
+
+.fx-kcur { position: absolute; z-index: 5; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, .4); pointer-events: none; }
+.fx-soil:focus-visible { outline: 4px solid #ffd45e; outline-offset: -4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-bp-piece.on, .fx-plate.nudge { animation: none; }
+  .fx-card { transition: none; }
+}
+
+/* phones: the specimen card sits under the dig as one compact row, so the dig stays big */
+@media (max-width: 640px) {
+  .fx-card { flex: 1 1 100%; display: grid; grid-template-columns: 38% 1fr; column-gap: 10px; align-items: center; text-align: left; padding: 8px 10px; }
+  .fx-card-art { grid-column: 1; grid-row: 1 / span 2; }
+  .fx-card-t { grid-column: 2; grid-row: 1; margin: 0; align-self: end; }
+  .fx-card-s { grid-column: 2; grid-row: 2; margin: 4px 0 0; align-self: start; }
+}
+/* the dig-site headline and note were dark text straight on the scene photo: give them a pill so they can be read */
+.fx-sites .fx-sites-q, .fx-sites .fx-shelf-note { display: table; margin-left: auto !important; margin-right: auto !important; padding: 4px 14px; border-radius: 99px; background: rgba(255, 253, 244, .9); }

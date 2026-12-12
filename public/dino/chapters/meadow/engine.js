@@ -121,12 +121,16 @@ export function beginRound(game,round,fn){
  const play=$('#play');if(!play)return;
  S.roundMistakes=0;S.current=round+1;
  play.className='play enter';play.innerHTML='';
+ /* Praise from the round before must not still be sitting under the new question:
+  * it reads as the answer to a prompt that has already changed, and the node is
+  * aria-live, so leaving it announces the old win to a child starting fresh. */
+ const fb=$('#feedback');if(fb)fb.textContent='';
  play.onanimationend=()=>play.classList.remove('enter');
  hud();
  const ep=env.epoch();
  let won=false,assist=null;
  const g={
-  game,round,rounds:S.rounds,level:game.level,type:game.type,easy:env.settings().easy,play,
+  game,round,rounds:S.rounds,level:game.level,type:game.type,easy:env.settings().easy,calm:env.settings().calm,play,
   stage:$('#stage'),
   n:game.level+round,
   alive:()=>env.epoch()===ep&&document.contains(play),

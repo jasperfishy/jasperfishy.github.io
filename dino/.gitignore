@@ -1,3 +1,10 @@
 __pycache__/
 *.pyc
 node_modules/
+*.log
+fix-trail-glyphs*.ps1
+repair-trail-badge.cjs
+add-detective-icon.cjs
+inspect-glyphs.cjs
+fix-trail-emoji.cjs
+fix-trail-final.cjs

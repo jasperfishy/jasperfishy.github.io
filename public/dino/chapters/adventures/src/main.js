@@ -999,7 +999,13 @@ if (EMBEDDED) {
 }
 
 if (!EMBEDDED && "serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); });
+  // The release build stamps ./sw.js with a new CACHE_NAME per revision, so a
+  // fresh worker does mean a fresh cache. But it stamps the file, not the URL, and
+  // a registration fetch is allowed to answer from the HTTP cache — so without
+  // this the browser can keep handing back the script it first met, whose cache
+  // name never changes, and the new build is never installed. update-manager.js:97
+  // already asks for the hub's worker this way; this one did not.
+  window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(function () {}); });
 }
 
 if (EMBEDDED) app.innerHTML = '<p class="embedded-loading">Opening your dinosaur adventure…</p>';

@@ -3,7 +3,7 @@
 // region, a called line the herd converges on with real weight, and miles that
 // only count along the bearing you can actually see.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-b206df16c491b071';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-c435db6d3e5da08d';
 
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const PAL = MOODS.night;

@@ -1,9 +1,9 @@
-import { addEnvironment } from '../../photoreal-environments.js?v=du-b206df16c491b071';
+import { addEnvironment } from '../../photoreal-environments.js?v=du-c435db6d3e5da08d';
 // Prehistoric Arcade — shared engine.
 // One stage, one audio ensemble, one set of hand-painted procedural layers, so
 // every little game inherits the same finish as Sky Mail without shipping any
 // image or sound files.
-import { applyPhotorealTexture } from '../../photoreal-textures.js?v=du-b206df16c491b071';
+import { applyPhotorealTexture } from '../../photoreal-textures.js?v=du-c435db6d3e5da08d';
 
 export const W = 960;
 export const SAVE_KEY = 'du-arcade-v1';

@@ -1,6 +1,6 @@
 // Dino Meadow play engine: layered scenery, wandering friends, streaks, star ratings and the growing meadow.
 // Every game in games.js receives a context `g` from beginRound() and talks to the child through it.
-import {shuffle} from './catalog.js?v=du-b206df16c491b071';
+import {shuffle} from './catalog.js?v=du-c435db6d3e5da08d';
 
 const D=()=>window.DUFX||{};
 const safe=fn=>{try{return fn();}catch{}};
@@ -121,12 +121,16 @@ export function beginRound(game,round,fn){
  const play=$('#play');if(!play)return;
  S.roundMistakes=0;S.current=round+1;
  play.className='play enter';play.innerHTML='';
+ /* Praise from the round before must not still be sitting under the new question:
+  * it reads as the answer to a prompt that has already changed, and the node is
+  * aria-live, so leaving it announces the old win to a child starting fresh. */
+ const fb=$('#feedback');if(fb)fb.textContent='';
  play.onanimationend=()=>play.classList.remove('enter');
  hud();
  const ep=env.epoch();
  let won=false,assist=null;
  const g={
-  game,round,rounds:S.rounds,level:game.level,type:game.type,easy:env.settings().easy,play,
+  game,round,rounds:S.rounds,level:game.level,type:game.type,easy:env.settings().easy,calm:env.settings().calm,play,
   stage:$('#stage'),
   n:game.level+round,
   alive:()=>env.epoch()===ep&&document.contains(play),

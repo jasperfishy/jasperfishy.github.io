@@ -1,11 +1,11 @@
 // App entry: shared progression, scene selection, garage, and navigation.
 
-import { CARS } from "./data-cars.js?v=du-b206df16c491b071";
-import { SCENE_LIST } from "./data-scenes.js?v=du-b206df16c491b071";
-import { initCustomize } from "./screens/customize.js?v=du-b206df16c491b071";
-import { initDrive } from "./screens/drive.js?v=du-b206df16c491b071";
-import { initGarage, unlockedCarCount } from "./screens/garage.js?v=du-b206df16c491b071";
-import { renderCarSVG } from "./render-car.js?v=du-b206df16c491b071";
+import { CARS } from "./data-cars.js?v=du-c435db6d3e5da08d";
+import { SCENE_LIST } from "./data-scenes.js?v=du-c435db6d3e5da08d";
+import { initCustomize } from "./screens/customize.js?v=du-c435db6d3e5da08d";
+import { initDrive } from "./screens/drive.js?v=du-c435db6d3e5da08d";
+import { initGarage, unlockedCarCount } from "./screens/garage.js?v=du-c435db6d3e5da08d";
+import { renderCarSVG } from "./render-car.js?v=du-c435db6d3e5da08d";
 
 const STORAGE_KEY = "dino-car-studio-v1";
 const EMBEDDED = window.self !== window.top;
@@ -164,6 +164,9 @@ document.querySelector("#btnRace").addEventListener("click", () => {
 });
 document.querySelector("#btnRun").addEventListener("click", () => {
   saveState(state);
+  // Replacing this document rather than opening a frame keeps the hub shell
+  // intact: the run asks for settings through DUKit.ready() like any other
+  // Phaser page, and the hub's back button returns to the map, not to here.
   location.href = "../car-studio-phaser/index.html";
 });
 document.querySelector("#btnHome").addEventListener("click", () => {

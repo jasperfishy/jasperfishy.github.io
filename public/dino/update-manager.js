@@ -9,11 +9,24 @@
   const CHECK_KEY = "du-update-last-check";
   const AUTO_KEY = "du-update-auto";
   const DAY = 24 * 60 * 60 * 1000;
+  /* Measured: a plain fetch of sw.js from the page answers in 0.04 s, but the
+   * browser makes its own update request only 56.35 s after reg.update() is
+   * called on an idle localhost and 60.01 s on jasperfish.com itself, then
+   * installs the new worker in about 2 s. Those are Chromium's numbers - it is
+   * the only engine installed here - and no page code asks it sooner, so the
+   * panel must not pretend a check is quick: it keeps its button live, says
+   * what it is waiting for, answers a second click instead of swallowing it,
+   * and gives up on the wait after 90 s, past anything measured. The copy never
+   * claims every browser takes a minute, because a fast one was never seen. */
+  const PATIENT_MS = 6000;
+  const CHECK_BUDGET_MS = 90000;
   const watched = new WeakSet();
   let busy = false;
   let applying = false;
   let reloadTimer = 0;
   let automaticApplyStarted = false;
+  let checkToken = 0;
+  let checkStartedAt = 0;
 
   const trigger = document.createElement("button");
   trigger.type = "button";
@@ -126,28 +139,61 @@
     });
   }
   async function checkForUpdates(manual) {
-    if (busy) return;
+    if (busy) {
+      // This branch used to be `return` with the button disabled, which is the
+      // whole of "I can't click the update thing, it does nothing". A click has
+      // to land on something the player can read.
+      setStatus("Still checking - " + Math.round((Date.now() - checkStartedAt) / 1000) + " s so far. Your browser sets how long this takes, and this panel updates itself the moment it hears back.", !applyButton.hidden);
+      return;
+    }
     busy = true;
-    checkButton.disabled = true;
-    setStatus("Checking the latest game published at jasperfish.com…", false);
+    checkStartedAt = Date.now();
+    const token = ++checkToken;
+    const timers = [
+      window.setTimeout(() => {
+        if (token !== checkToken) return;
+        setStatus("Waiting on your browser rather than the internet - some browsers ask about once a minute. Keep playing the game.", !applyButton.hidden);
+      }, PATIENT_MS),
+      window.setTimeout(() => {
+        if (token !== checkToken) return;
+        busy = false;
+        checkToken++;
+        setStatus("Your browser has not heard back from jasperfish.com yet. Keep playing - if a newer game turns up, this panel says so.", !applyButton.hidden);
+      }, CHECK_BUDGET_MS),
+    ];
+    const stop = () => timers.forEach(window.clearTimeout);
+    // An answer that arrives after the watchdog has moved on is still the
+    // truth, so it takes the panel back - unless a newer check is under way.
+    const claim = () => {
+      if (busy && checkToken !== token) return false;
+      checkToken = token;
+      stop();
+      return true;
+    };
+    const tell = (message, available) => {
+      if (token === checkToken) setStatus(message, available);
+    };
+    setStatus("Your browser is asking jasperfish.com which game is newest.", !applyButton.hidden);
     try {
       const registrations = await relevantRegistrations();
       const results = await Promise.all(registrations.map((reg) => reg.update().then(() => ({ ok: true, reg })).catch((error) => ({ ok: false, reg, error }))));
       await Promise.all(registrations.map(waitForInstall));
+      if (!claim()) return;
       try { localStorage.setItem(CHECK_KEY, String(Date.now())); } catch { /* daily check still works in memory */ }
       const waiting = waitingWorkers(registrations);
       if (waiting.length) {
         updateAvailable();
       } else if (results.some((result) => !result.ok)) {
-        setStatus("Could not reach jasperfish.com. Check your connection and try again.", false);
+        tell("Could not reach jasperfish.com. Check your connection and try again.", !applyButton.hidden);
       } else {
-        setStatus(manual ? "You’re up to date with the game published at jasperfish.com." : "No game update is waiting.", false);
+        tell(manual ? "You’re up to date with the game published at jasperfish.com." : "No game update is waiting.", false);
       }
     } catch {
-      setStatus("Could not check jasperfish.com. Check your connection and try again.", false);
+      if (!claim()) return;
+      tell("Could not check jasperfish.com. Check your connection and try again.", !applyButton.hidden);
     } finally {
-      busy = false;
-      checkButton.disabled = false;
+      // A newer check may own the panel by now; do not clear its flag.
+      if (checkToken === token) busy = false;
     }
   }
   async function applyUpdate() {

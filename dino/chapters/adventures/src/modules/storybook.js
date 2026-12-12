@@ -1,5 +1,5 @@
-import { PREHISTORIC_CREATURES, speciesFor } from "./dino-discoveries.js?v=du-b206df16c491b071";
-import { createPlay, collect, collection, getExtras } from "../adv-kit.js?v=du-b206df16c491b071";
+import { PREHISTORIC_CREATURES, speciesFor } from "./dino-discoveries.js?v=du-c435db6d3e5da08d";
+import { createPlay, collect, collection, getExtras } from "../adv-kit.js?v=du-c435db6d3e5da08d";
 
 const STORY_HEROES = PREHISTORIC_CREATURES.map(function (creature) {
   return { name: creature.name, short: creature.short, icon: creature.icon, kind: creature.kind, fact: creature.fact };

@@ -159,7 +159,10 @@ export function mountStudio(a,helpers){
   const el=document.querySelector('#art-count');if(el)el.textContent=`🎨 ${Math.min(done,total)} / ${total}`;
   const f=document.querySelector('.bar-fill');if(f)f.style.width=`${Math.min(100,done/total*100)}%`;
   const near=done/total>=.85&&done<total;
-  regions().forEach(r=>r.classList.toggle('todo',near&&!art.paint[r.dataset.fill]));
+  /* Every part still waiting for a colour keeps a chalk outline. Without it the
+   * page is a photograph with hidden hot spots: a child cannot see that the sky,
+   * the hills or the sun are separate things they are allowed to paint. */
+  regions().forEach(r=>{const left=!art.paint[r.dataset.fill];r.classList.toggle('open',left);r.classList.toggle('todo',near&&left);});
   if(done>=total&&!art.complete){art.complete=true;art.done=true;finale('All coloured! What a beautiful picture!');}
  };
  const finale=text=>{

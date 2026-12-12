@@ -5,8 +5,8 @@
  *   3. Style   — pick a colour and something to wear
  *   4. Name    — name card, then the dinosaur wakes up in a living diorama and joins the museum (saved on this device)
  * A Hint button glows the next place; everything snaps with a sound and a sparkle. */
-import { createPlay, shuffle, collect, collection } from "../adv-kit.js?v=du-b206df16c491b071";
-import { skeleton } from "./fossil.js?v=du-b206df16c491b071";
+import { createPlay, shuffle, collect, collection } from "../adv-kit.js?v=du-c435db6d3e5da08d";
+import { skeleton } from "./fossil.js?v=du-c435db6d3e5da08d";
 
 const SVGNS = "http://www.w3.org/2000/svg";
 const ORDER = ["trex", "tricera", "stego", "bronto", "raptor", "ptero"];

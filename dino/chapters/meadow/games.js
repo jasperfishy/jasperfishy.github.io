@@ -1,8 +1,8 @@
 // The Dino Meadow game types. Each takes a round context `g` from engine.js (see beginRound).
 // Five rounds per play-through; round index drives a gentle difficulty ramp and a change of mechanic.
-import {tokens,colours,shuffle} from './catalog.js?v=du-b206df16c491b071';
-import {dinoSVG} from './art.js?v=du-b206df16c491b071';
-import * as E from './engine.js?v=du-b206df16c491b071';
+import {tokens,colours,shuffle} from './catalog.js?v=du-c435db6d3e5da08d';
+import {dinoSVG} from './art.js?v=du-c435db6d3e5da08d';
+import * as E from './engine.js?v=du-c435db6d3e5da08d';
 
 export const games={};
 const withArticle=(name)=>(/^[aeiou]/i.test(name)?'an ':'a ')+name;
@@ -12,22 +12,6 @@ const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className
  * picture here and so showed the child a cartoon next to a photoreal dinosaur. */
 const NAME={'🥚':'egg','🍓':'berry','🌿':'fern','🌰':'seed cone','🐚':'shell','🦋':'butterfly','🍄':'mushroom','🌼':'flower','⭐':'star','🌈':'rainbow','🪨':'stone','🐟':'fish','🌙':'moon','🪶':'feather','☘️':'moss','🐌':'snail'};
 const POOL=Object.keys(NAME);
-function cards(g,items,{cls='',labels=[],values=[],onPick}){
- const box=el('div','choices '+cls);
- items.forEach((html,i)=>{
-  const b=el('button','choice',html);
-  if(labels[i])b.setAttribute('aria-label',labels[i]);
-  /* Which thing this card really is, kept off its text: fx/du-objects.js swaps an
-   * emoji text node for an <img class="du-obj"> as soon as the photograph decodes,
-   * so textContent is empty long before a child can tap anything. A game that asks
-   * the DOM what a card shows is asking a question the DOM can no longer answer. */
-  if(values[i])b.dataset.value=values[i];
-  b.onclick=()=>{if(b.classList.contains('gone')||box.classList.contains('locked'))return;onPick(i,b);};
-  box.append(b);
- });
- g.play.append(box);
- return box;
-}
 
 /* ---------- living fields: things that actually move ----------
  * These rounds used to lay their pictures out in a tidy row, so the only verb a
@@ -52,15 +36,43 @@ function roamField(g, items, o = {}) {
       a: Math.random() * 6.28, v: base * (.78 + Math.random() * .5),
       wob: .5 + Math.random() * .9, ph: Math.random() * 6.28,
       roll: ROLLERS.has(it.value), dist: 0, held: false };
-    b.onclick = () => { if (box.classList.contains('still') || b.classList.contains('gone')) return; o.onPick(it, p, b); };
+    b.onclick = () => { if (b.classList.contains('gone')) return; if (box.classList.contains('still') && !o.retap) return; o.onPick(it, p, b); };
     box.append(b);
     return p;
   });
+  /* Rounds that ask the child to compare the crowd — which is biggest, how many
+   * are there — cannot have two of them standing on the same spot, where one
+   * picture hides another. They start in their own lanes and are pressed apart
+   * whenever their boxes overlap, so nothing is ever unfindable. */
+  if (o.spread) crowd.forEach((p, i) => {
+    p.x = (i + .5) / crowd.length;
+    p.y = .22 + Math.random() * .56;
+  });
+  const separate = (w, h) => {
+    for (let i = 0; i < crowd.length; i++) {
+      const a = crowd[i];
+      if (a.b.classList.contains('gone')) continue;
+      for (let j = i + 1; j < crowd.length; j++) {
+        const b = crowd[j];
+        if (b.b.classList.contains('gone')) continue;
+        const dx = (b.x - a.x) * w, dy = (b.y - a.y) * h;
+        const d = Math.hypot(dx, dy) || 1;
+        const room = ((a.it.size || 84) + (b.it.size || 84)) * .46;
+        if (d >= room) continue;
+        const push = (room - d) / 2, ux = dx / d, uy = dy / d;
+        a.x = Math.min(.96, Math.max(.04, a.x - ux * push / w));
+        a.y = Math.min(.95, Math.max(.05, a.y - uy * push / h));
+        b.x = Math.min(.96, Math.max(.04, b.x + ux * push / w));
+        b.y = Math.min(.95, Math.max(.05, b.y + uy * push / h));
+      }
+    }
+  };
   let t = Math.random() * 9, w = 0, h = 0, rt = 0;
   g.loop(dt => {
     t += dt; rt += dt;
     if (rt > .4 || !w) { rt = 0; w = box.clientWidth || 520; h = box.clientHeight || 250; }
     if (box.classList.contains('still')) return;
+    if (o.spread) separate(w, h);
     for (const p of crowd) {
       if (p.b.classList.contains('gone')) continue;
       p.a += Math.sin(t * p.wob + p.ph) * dt * 1.4;
@@ -70,7 +82,12 @@ function roamField(g, items, o = {}) {
       if (p.x > .96) { p.x = .96; p.a = Math.PI - p.a; }
       if (p.y < .05) { p.y = .05; p.a = -p.a; }
       if (p.y > .95) { p.y = .95; p.a = -p.a; }
-      const face = Math.cos(p.a) < 0 ? -1 : 1;
+      /* A counted thing has stopped to be looked at, so it squares up to the child
+       * instead of staying turned the way it was wandering. The number pinned to
+       * it rides on the tile, and a mirrored tile shows a mirrored numeral — which
+       * is the one thing a counting round must not put in front of a child. */
+      const shown = p.counted;
+      const face = Math.cos(p.a) < 0 && !shown ? -1 : 1;
       const lift = (p.roll || p.held) ? 0 : Math.sin(t * 2.1 + p.ph) * (FLOATERS.has(p.it.value) ? 9 : 5);
       p.px = p.x * w; p.py = p.y * h + lift;
       /* Written as the separate translate/rotate/scale properties, not one
@@ -79,14 +96,179 @@ function roamField(g, items, o = {}) {
        * thing to the corner of the field for 380ms in the middle of praising
        * the child for finding it. */
       p.b.style.translate = `${p.px.toFixed(1)}px ${p.py.toFixed(1)}px`;
-      p.b.style.rotate = `${(p.roll ? p.dist * .9 : 0).toFixed(1)}deg`;
-      p.b.style.scale = `${p.it.flip === false ? 1 : face}`;
+      p.b.style.rotate = `${((p.roll && !shown ? p.dist * .9 : 0) + (p.it.tilt || 0)).toFixed(1)}deg`;
+      /* A single value would scale both axes, which turns the thing upside down
+       * rather than turning it round to face the other way. */
+      p.b.style.scale = p.it.flip === false || shown ? '1 1' : `${face} 1`;
     }
     if (o.tick) o.tick(t, crowd);
   });
   return { box, crowd,
     still() { box.classList.add('still'); },
     live() { return crowd.filter(p => !p.b.classList.contains('gone')); } };
+}
+
+/* ---------- a hand that can pick something up and feel it swing ----------
+ * Every rebuilt round below needs the same three things: a picture that will not
+ * hold still, a hand that can pick one up, and somewhere to put it down. The
+ * picture hangs off the pointer on a spring, so it lags, overshoots and tilts
+ * with its speed — a thing with weight, not a card under a finger. Tapping the
+ * thing and then tapping where it goes is the same act for a keyboard or for a
+ * child who cannot drag, and both routes end in the one `drop` callback.
+ * Nothing is ever lost: a thing put down nowhere simply goes back to what it
+ * was doing, so no round here can dead-end on a slip. */
+function dragger(g) {
+  let drag = null, stamp = 0;
+  const off = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); };
+  const home = d => {
+    if (!d.gh) return;
+    const r = d.el.getBoundingClientRect();
+    d.gh.style.transition = 'translate .34s cubic-bezier(.3,1.4,.5,1),rotate .34s';
+    d.gh.style.translate = `${(r.left + r.width / 2).toFixed(1)}px ${(r.top + r.height / 2).toFixed(1)}px`;
+    d.gh.style.rotate = '0deg';
+    setTimeout(() => d.gh.remove(), 380);
+  };
+  const move = e => {
+    if (!g.alive()) { if (drag && drag.gh) drag.gh.remove(); drag = null; off(); return; }
+    if (!drag) return;
+    drag.tx = e.clientX; drag.ty = e.clientY;
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) {
+      drag.moved = true;
+      /* Nothing on the shelf says where a carried thing belongs until it is in the
+       * hand, so the round's target starts asking for it at the moment of the lift.
+       * A tap never lights this, because a tap is not carrying anything. */
+      if (g.play) g.play.classList.add('grabbing');
+      if (drag.big) {
+        /* A pot is a whole thing, not a picture of one: the hand has to be holding
+         * the same object it picked up, so the ghost carries a copy at its size. */
+        const r = drag.el.getBoundingClientRect();
+        drag.gh = el('div', 'grab-ghost in-hand');
+        const c = drag.el.cloneNode(true);
+        c.classList.remove('held');
+        c.style.position = 'absolute'; c.style.inset = '0';
+        drag.gh.append(c);
+        drag.gh.style.width = r.width + 'px'; drag.gh.style.height = r.height + 'px';
+        drag.gh.style.margin = `${(-r.height / 2).toFixed(1)}px 0 0 ${(-r.width / 2).toFixed(1)}px`;
+      } else {
+        drag.gh = el('div', 'grab-ghost', drag.el.innerHTML);
+        drag.gh.style.fontSize = getComputedStyle(drag.el).fontSize;
+      }
+      document.body.append(drag.gh);
+    }
+  };
+  const end = e => {
+    if (!g.alive()) { if (drag && drag.gh) drag.gh.remove(); drag = null; off(); return; }
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (g.play) g.play.classList.remove('grabbing');
+    d.el.classList.remove('held');
+    if (!d.moved) return;                      // a tap: the element's own click owns it
+    /* The click that follows a real drag must not also count as a tap. It is set to
+     * wear off on its own rather than waiting for the next grab, because a child
+     * working the shelf with a keyboard sends a click with no pointerdown ahead of
+     * it, and a flag only pointerdown clears would silence that item for good. */
+    d.el.dataset.swallow = String(++stamp);
+    const mine = stamp;
+    setTimeout(() => { if (d.el.dataset.swallow === String(mine)) delete d.el.dataset.swallow; }, 120);
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const target = under && under.closest ? under.closest('.drop-target') : null;
+    if (target && d.onDrop(d.item, target, d.gh)) { setTimeout(() => d.gh && d.gh.remove(), 750); return; }
+    home(d);
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  return {
+    get held() { return drag; },
+    /** make `node` pick-up-able; `item` is whatever the round wants back */
+    attach(node, item, onDrop, o = {}) {
+      node.onpointerdown = e => {
+        if (drag) return;
+        e.preventDefault();
+        delete node.dataset.swallow;
+        try { node.setPointerCapture(e.pointerId); } catch {}
+        drag = { el: node, item, onDrop, big: !!o.big, x: e.clientX, y: e.clientY, tx: e.clientX, ty: e.clientY, vx: 0, vy: 0, sx: e.clientX, sy: e.clientY, moved: false, gh: null };
+        node.classList.add('held'); E.sfx('tap');
+      };
+    },
+    /* k=120, c=14 measured on a 300px swing: settles inside half a second with one
+     * visible overshoot, which is what reads as weight without reading as lag. */
+    tick(dt) {
+      if (!drag || !drag.gh) return;
+      drag.vx += ((drag.tx - drag.x) * 120 - drag.vx * 14) * dt;
+      drag.vy += ((drag.ty - drag.y) * 120 - drag.vy * 14) * dt;
+      drag.x += drag.vx * dt; drag.y += drag.vy * dt;
+      drag.gh.style.translate = `${drag.x.toFixed(1)}px ${drag.y.toFixed(1)}px`;
+      drag.gh.style.rotate = `${Math.max(-22, Math.min(22, drag.vx * .035)).toFixed(1)}deg`;
+    },
+    release() { off(); if (drag && drag.gh) drag.gh.remove(); drag = null; }
+  };
+}
+/* A field of things that drift, each one pick-up-able by the dragger above. */
+function grabField(g, items, o = {}) {
+  const box = el('div', 'roam-field' + (o.cls || ''));
+  box.style.setProperty('--rh', (o.height || 250) + 'px');
+  g.play.append(box);
+  const base = (o.speed ?? (g.easy ? .026 : .04)) + g.round * (o.ramp ?? .004);
+  const hand = dragger(g);
+  let sel = null, w = 0, h = 0, rt = 0, t = Math.random() * 9;
+  const setSel = p => {
+    if (sel) { sel.held = false; sel.b.classList.remove('selected'); }
+    sel = p;
+    if (p) { p.held = true; p.b.classList.add('selected'); E.sfx('tap'); if (o.onPick) o.onPick(p); }
+  };
+  const take = p => { p.gone = true; p.held = false; p.b.classList.add('gone'); if (sel === p) sel = null; };
+  const drop = (p, target, gh) => {
+    const ok = o.drop ? o.drop(p, target, gh || p.b) : false;
+    if (ok && o.consume !== false) take(p);
+    return ok;
+  };
+  const crowd = items.map((it, i) => {
+    const b = el('button', 'roamer grab', it.html);
+    b.style.setProperty('--rs', (it.size || 84) + 'px');
+    if (it.value != null) b.dataset.value = it.value;
+    b.setAttribute('aria-label', it.label || NAME[it.value] || 'a thing');
+    const p = { b, it, i, x: .1 + Math.random() * .8, y: .16 + Math.random() * .68, a: Math.random() * 6.28,
+      v: base * (.7 + Math.random() * .6), wob: .5 + Math.random() * .9, ph: Math.random() * 6.28,
+      held: false, gone: false, px: 0, py: 0 };
+    hand.attach(b, p, drop);
+    b.onclick = () => { if (p.gone || hand.held || b.dataset.swallow) return; setSel(sel === p ? null : p); };
+    box.append(b);
+    return p;
+  });
+  /* the tap route: pick a thing, then tap where it goes. Bound to the document and
+   * not to #play, which every round reuses, and it unsubscribes itself the first
+   * time a click arrives after its round has gone. */
+  const tapTarget = e => {
+    if (!g.alive()) { document.removeEventListener('click', tapTarget, true); return; }
+    const t = e.target.closest && e.target.closest('.drop-target');
+    if (!t || !sel) return;
+    const p = sel; setSel(null);
+    drop(p, t, null);
+  };
+  document.addEventListener('click', tapTarget, true);
+  g.loop(dt => {
+    if (!g.alive()) { hand.release(); g.play.classList.remove('grabbing'); document.removeEventListener('click', tapTarget, true); return; }
+    g.play.classList.toggle('grabbing', !!(hand.held || sel));
+    t += dt; rt += dt;
+    if (rt > .4 || !w) { rt = 0; w = box.clientWidth || 520; h = box.clientHeight || 250; }
+    const carried = hand.held;
+    for (const p of crowd) {
+      if (p.gone) continue;
+      if (!p.held && !(carried && carried.item === p)) {
+        p.a += Math.sin(t * p.wob + p.ph) * dt * 1.4;
+        p.x += Math.cos(p.a) * p.v * dt; p.y += Math.sin(p.a) * p.v * dt * .55;
+        if (p.x < .06) { p.x = .06; p.a = Math.PI - p.a; }
+        if (p.x > .94) { p.x = .94; p.a = Math.PI - p.a; }
+        if (p.y < .1) { p.y = .1; p.a = -p.a; }
+        if (p.y > .9) { p.y = .9; p.a = -p.a; }
+      }
+      p.px = p.x * w; p.py = p.y * h;
+      p.b.style.translate = `${p.px.toFixed(1)}px ${p.py.toFixed(1)}px`;
+      p.b.style.rotate = `${(p.held ? 0 : Math.sin(t * 1.7 + p.ph) * 7).toFixed(1)}deg`;
+    }
+    hand.tick(dt);
+    if (o.tick) o.tick(t, dt, crowd);
+  });
+  return { box, crowd, hand, live: () => crowd.filter(p => !p.gone), take };
 }
 /* ---------- Matching: same picture, shadow, odd one out, pairs ---------- */
 games.match = g => {
@@ -116,7 +298,7 @@ games.match = g => {
     g.say('One of these is not like the others. Which one, as they go by?');
     const items = g.shuffle([t, t, t, t, odd]);
     const f = roamField(g, items.map(v => ({ html: v, value: v, label: NAME[v] })), {
-      height: 270, onPick: (it, p, b) => {
+      height: 270, cls: ' odd-field', onPick: (it, p, b) => {
         if (it.value !== odd) { b.classList.add('gone'); g.wrong(b, { text: 'That one is the same as the others. Look again!' }); return; }
         f.still(); g.right(b, { kind: 'sparkle' }); b.classList.add('lit');
         f.crowd.forEach(p => { if (p.b !== b) p.b.classList.add('fade'); });
@@ -131,7 +313,7 @@ games.match = g => {
   let first = null, left = kinds.length;
   g.say('Tap two of the same kind. Hold one still and find its partner!');
   const f = roamField(g, deck.map(v => ({ html: v, value: v, label: NAME[v] })), {
-    height: 300, speed: g.easy ? .05 : .072, onPick: (it, p, b) => {
+    height: 300, cls: ' pairs-field', speed: g.easy ? .05 : .072, onPick: (it, p, b) => {
       if (first === p) { p.held = false; b.classList.remove('selected'); first = null; return; }
       if (!first) { first = p; p.held = true; b.classList.add('selected'); E.sfx('tap'); return; }
       const a = first; first = null; a.held = false; a.b.classList.remove('selected');
@@ -150,80 +332,145 @@ games.match = g => {
 const WORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 const COUNT_ITEMS=['🥚','🍓','🌿','🐚','⭐'];
 const PLURAL={'🥚':'eggs','🍓':'berries','🌿':'ferns','🐚':'shells','⭐':'stars'};
-function numberCards(g,answer,onRight,note='How many in all?'){
- g.say(note);
- const opts=g.shuffle([answer,...g.shuffle([answer-2,answer-1,answer+1,answer+2].filter(n=>n>=1)).slice(0,2)]);
- const box=cards(g,opts.map(n=>`<b class="num">${n}</b><span class="dots">${'●'.repeat(Math.min(n,12))}</span>`),{cls:'numbers',labels:opts.map(String),onPick:(i,b)=>{
-  if(opts[i]!==answer){b.classList.add('gone');g.wrong(b,{text:'Have another count. You can do it!'});return;}
-  box.classList.add('locked');g.speak(WORDS[answer]||String(answer));g.right(b);onRight(b);
- }});
- g.onAssist(()=>g.hint(box.children[opts.indexOf(answer)]));
- return box;
-}
 games.count=g=>{
  const item=COUNT_ITEMS[g.level%5];
  const top=g.easy?[2,3,4,5,6][g.round]:[3,5,7,8,10][g.round];
  const mode=['tap','more','give','tap','give'][g.round];
+ const wanderers=(n,size)=>Array.from({length:n},(_,i)=>({html:item,value:item,label:`${NAME[item]} ${i+1}`,size}));
+ const badge=n=>{const i=el('i','countbadge');i.textContent=String(n);return i;};
+ /* The frame loop is what normally squares a counted thing up, and the last one
+  * is counted in the same tick that stills the field, so it would be frozen
+  * mid-stride with its number facing the wrong way round. Presenting it is done
+  * where the counting happens instead. */
+ const present=b=>{b.style.scale='1 1';b.style.rotate='0deg';};
  if(mode==='tap'){
-  g.say(`Count the ${PLURAL[item]}. Tap each one!`);
-  const field=el('div','count-field');g.play.append(field);
-  let counted=0;
-  for(let i=0;i<top;i++){
-   const b=el('button','count-item',item);
-   b.style.cssText=`--r:${Math.round(Math.random()*30-15)}deg;--d:${i*.12}s`;b.setAttribute('aria-label',`${item} ${i+1}`);
-   b.onclick=()=>{
-    if(b.classList.contains('counted'))return;
-    b.classList.add('counted');counted++;b.insertAdjacentHTML('beforeend',`<i>${counted}</i>`);
-    E.step(counted-1,.2);g.speak(WORDS[counted]);E.burstAt(b,{kind:'sparkle',n:6});
-    if(counted===top)g.later(()=>{field.classList.add('done');numberCards(g,top,()=>g.win());},700);
-   };
-   field.append(b);
-  }
-  g.onAssist(()=>g.hint([...field.children].find(c=>!c.classList.contains('counted'))));
+  /* The things wander while they are being counted and settle the moment they
+   * are: each one stops, wears its number and says it, so the count is built out
+   * of the things themselves instead of being read off a row of cards. The round
+   * used to end by asking which of three numerals was the answer, which turned
+   * the counting a child had just done with their own hands into a symbol test.
+   * A hungry dinosaur arrives instead and every counted thing is fed to him, one
+   * mouthful per tap, the number said again as it goes in. The count is done
+   * twice: once to make it, once to mean it. */
+  g.say(`Count the ${PLURAL[item]}. Tap each one as it wanders by!`);
+  const head=el('div','count-head waiting');
+  const mouth=el('div','count-mouth');
+  const ask=el('p','count-ask','Count them all and I will be so full!');
+  const belly=el('div','count-belly');
+  const dino=D_dino(SPECIES_BY_LEVEL[g.level%5],{state:'idle',size:126});
+  mouth.append(dino);head.append(mouth,ask,belly);
+  g.play.prepend(head);
+  let counted=0,fed=0,phase=1;
+  const feed=p=>{
+   const b=p.b;
+   if(b.classList.contains('gone')||p.flying)return;
+   p.flying=true;
+   const r=mouth.getBoundingClientRect();
+   b.classList.add('gone');
+   g.fly(b,{x:r.left+r.width*.58,y:r.top+r.height*.36},item).then(()=>{
+    fed++;
+    dino.setState('eat',900);E.sfx('chomp');E.burstAt(mouth,{kind:'dust',n:5});
+    const crumb=el('span','crumb');crumb.textContent=item;belly.append(crumb);
+    E.step(fed-1,.2);g.speak(WORDS[fed]);
+    ask.textContent=fed===top?'Full! Thank you!':`${WORDS[fed]} of ${top} eaten!`;
+    if(fed===top){
+     dino.setState('happy',1800);E.sfx('roar');
+     g.later(()=>{g.speak(`${WORDS[top]}! You counted ${top} ${PLURAL[item]}!`);
+      g.right(belly,{kind:'hearts',n:12});g.win({delay:2000});},800);
+    }
+   });
+  };
+  const field=roamField(g,wanderers(top,82),{
+   height:236,speed:g.easy?.03:.045,retap:true,
+   onPick:(it,p,b)=>{
+    if(phase===1){
+     if(p.counted)return;
+     p.counted=true;p.held=true;counted++;
+     b.classList.add('counted');
+     present(b);
+     b.append(badge(counted));
+     E.step(counted-1,.2);g.speak(WORDS[counted]);E.burstAt(b,{kind:'sparkle',n:6});
+     if(counted===top){
+      field.still();phase=2;
+      g.later(()=>{head.classList.remove('waiting');dino.setState('walk',1100);
+       ask.textContent='Feed him every one you counted!';
+       g.say(`A hungry dinosaur! Feed him every one you counted — tap them, and count as they go in.`);},700);
+     }
+     return;
+    }
+    if(p.counted)feed(p);
+   }});
+  g.onAssist(()=>{const p=field.crowd.find(c=>phase===1?!c.counted:c.counted&&!c.b.classList.contains('gone'));if(p)g.hint(p.b);});
   return;
  }
  if(mode==='more'){
-  const fewer=g.level%2===1,a=Math.max(1,top-1-(g.round%2)),b=a+1+(g.level%2);
+  /* Two little fields rather than two printed piles, so "which has more" is
+   * something the child can settle by counting rather than by guessing. The
+   * totals stay hidden until the pile is chosen. */
+  const fewer=g.level%2===1,cap=Math.min(top,6);
+  const a=Math.max(1,cap-1-(g.round%2)),b=a+1+(g.level%2);
   const mine=g.shuffle([a,b]);
-  g.say(`Which pile has ${fewer?'fewer':'more'} ${PLURAL[item]}?`);
-  const row=el('div','piles');g.play.append(row);
   const want=fewer?Math.min(a,b):Math.max(a,b);
-  mine.forEach(k=>{
-   const p=el('button','pile',`<span class="pile-items">${item.repeat(k)}</span><b>${k}</b>`);p.setAttribute('aria-label',`${k} ${PLURAL[item]}`);
-   p.onclick=()=>{
-    if(k!==want){g.wrong(p,{text:`Count them. Which has ${fewer?'fewer':'more'}?`});return;}
-    row.classList.add('locked');g.right(p);p.classList.add('lit');
-    row.querySelectorAll('b').forEach(x=>x.classList.add('show'));
+  g.say(`Which pile has ${fewer?'fewer':'more'} ${PLURAL[item]}? Tap them to count.`);
+  const row=el('div','piles');g.play.append(row);
+  const cells=mine.map(k=>{
+   const cell=el('div','pile-cell');
+   cell.counted=0;cell.k=k;
+   cell.head=el('span','pile-head','count me');
+   const field=roamField(g,wanderers(k,64),{
+    cls:' twin',height:200,speed:g.easy?.02:.032,
+    onPick:(it,p,btn)=>{
+     if(p.counted)return;
+     p.counted=true;p.held=true;cell.counted++;
+     btn.classList.add('counted');
+     present(btn);
+     btn.append(badge(cell.counted));
+     E.step(cell.counted-1,.2);g.speak(WORDS[cell.counted]);E.burstAt(btn,{kind:'sparkle',n:5});
+     if(cell.counted===k){field.still();cell.head.textContent=`${k} ${PLURAL[item]}`;}
+    }});
+   cell.field=field;
+   const pick=el('button','pile','This pile!');
+   pick.dataset.value=String(k);
+   pick.setAttribute('aria-label',`choose the pile of ${k} ${PLURAL[item]}`);
+   pick.onclick=()=>{
+    if(row.classList.contains('locked'))return;
+    if(k!==want){g.wrong(pick,{text:`Count them. Which has ${fewer?'fewer':'more'}?`});return;}
+    row.classList.add('locked');g.right(pick);pick.classList.add('lit');
+    cells.forEach(c=>{c.field.still();c.head.textContent=`${c.k} ${PLURAL[item]}`;});
     g.win();
    };
-   row.append(p);
+   cell.append(field.box,cell.head,pick);
+   row.append(cell);
+   return cell;
   });
-  g.onAssist(()=>g.hint([...row.children].find((c,i)=>mine[i]===want)));
+  g.onAssist(()=>{const c=cells.find(x=>x.k===want);if(c)g.hint(c.lastChild);});
   return;
  }
- // give: put exactly N into the nest
+ // give: carry exactly N into the nest
  const N=Math.max(2,top);
  g.say(`Please give the dinosaur ${N} ${PLURAL[item]}.`);
  const wrap=el('div','give-top');
- const nest=el('div','nest',`<div class="ask"><b>${N}</b><span>${WORDS[N]}</span></div><div class="nest-dino">${dinoSVG(g.level)}</div><div class="nest-bowl"><div class="nest-items"></div><span class="nest-count">0 / ${N}</span></div>`);
+ const nest=el('div','nest',`<div class="ask"><b>${N}</b><span>${WORDS[N]}</span></div><div class="nest-dino">${dinoSVG(g.level)}</div><div class="nest-bowl drop-target"><div class="nest-items"></div><span class="nest-count">0 / ${N}</span></div>`);
  wrap.append(nest);g.play.append(wrap);
- const bowl=nest.querySelector('.nest-items'),countEl=nest.querySelector('.nest-count');
- const tray=el('div','tray');g.play.append(tray);
+ const bowl=nest.querySelector('.nest-items'),countEl=nest.querySelector('.nest-count'),target=nest.querySelector('.nest-bowl');
  let given=0;
- for(let i=0;i<N+3;i++){
-  const b=el('button','tray-item',item);b.setAttribute('aria-label',`Give one ${item}`);
-  b.onclick=()=>{
-   if(b.classList.contains('gone')||given>=N)return;
-   given++;b.classList.add('gone');
-   g.fly(b,bowl,item).then(()=>{
-    const s=el('span','nest-item',item);bowl.append(s);E.step(given-1,.2);g.speak(WORDS[given]);
-    countEl.textContent=`${given} / ${N}`;E.animate(countEl,[{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:260});
-    if(given===N){g.right(nest,{n:14});nest.classList.add('happy');g.win();}
-   });
-  };
-  tray.append(b);
- }
- g.onAssist(()=>g.hint([...tray.children].find(c=>!c.classList.contains('gone'))));
+ /* Carried, not tapped: the things drift in the grass below the nest and the
+  * child picks one up and puts it in the bowl. A thing put down anywhere else
+  * simply goes back to the grass, so a slip costs nothing and cannot dead-end.
+  * The bowl refusing an extra one is not a mistake either — it is full. */
+ const field=grabField(g,Array.from({length:N+3},()=>({html:item,value:item,label:`a ${NAME[item]}`,size:76})),{
+  height:210,speed:g.easy?.018:.028,
+  drop:(p,t)=>{
+   if(!target.contains(t))return false;
+   if(given>=N){g.note('The nest is full. That one can stay in the grass.');return false;}
+   given++;
+   const s=el('span','nest-item',item);bowl.append(s);
+   E.step(given-1,.2);g.speak(WORDS[given]);E.burstAt(s,{kind:'sparkle',n:5});
+   countEl.textContent=`${given} / ${N}`;E.animate(countEl,[{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:260});
+   if(given===N){target.classList.add('full');g.right(nest,{n:14});nest.classList.add('happy');g.win();}
+   return true;
+  }});
+ g.onAssist(()=>{const p=field.live()[0];if(p)g.hint(p.b);});
 };
 
 /* ---------- Colour hunt: match, paint the dino, pop balloons, mix, build a rainbow ---------- */
@@ -235,28 +482,165 @@ games.colours=g=>{
  const target=BASIC[(g.level*2+g.round*3)%BASIC.length];
  const lower=target[0].toLowerCase();
  if(mode==='match'){
-  g.say(`Find ${lower}. Which paint is the same colour?`);
+  /* A herd painted every colour but one, out walking: the child is looking for a
+   * dinosaur the colour of the pot, not comparing two swatches that sit still
+   * side by side. */
+  g.say(`Find ${lower}. Which dinosaur is the same colour?`);
   const tc=el('div','target-card',`<span class="pot big" style="--c:${target[1]}"></span><small>${target[0]}</small>`);g.play.append(tc);
-  const opts=g.shuffle([target,...g.shuffle(BASIC.filter(c=>c!==target)).slice(0,g.easy?2:3)]);
-  const box=cards(g,opts.map(c=>potHTML(c,false)),{labels:opts.map(c=>c[0]),onPick:(i,b)=>{
-   if(opts[i]!==target){b.classList.add('gone');g.wrong(b,{text:`That one is ${opts[i][0].toLowerCase()}. Look for ${lower}!`});return;}
-   box.classList.add('locked');g.speak(target[0]);g.right(b);b.classList.add('lit');g.win();
-  }});
-  g.onAssist(()=>g.hint(box.children[opts.indexOf(target)]));
+  const herd=g.shuffle([target,...g.shuffle(BASIC.filter(c=>c!==target)).slice(0,g.easy?3:5)]);
+  const field=roamField(g,herd.map(c=>({html:dinoSVG(g.level,c[1]),value:c[0],label:`a ${c[0].toLowerCase()} dinosaur`,size:118})),{
+   height:250,speed:g.easy?.03:.042,
+   onPick:(it,p,b)=>{
+    if(field.box.classList.contains('still'))return;
+    if(it.value!==target[0]){g.wrong(b,{text:`That dinosaur is ${it.value.toLowerCase()}. Look for ${lower}!`});return;}
+    field.still();g.speak(target[0]);
+    E.sfx('splash');E.burstAt(b,{kind:'drops',n:12,color:target[1]});
+    g.right(b,{kind:'sparkle'});b.classList.add('lit');g.win();
+   }});
+  field.crowd.forEach(p=>p.b.classList.add('painted'));
+  g.onAssist(()=>{const p=field.crowd.find(c=>c.it.value===target[0]);if(p)g.hint(p.b);});
   return;
  }
  if(mode==='paint'){
+  /* "Paint the dinosaur blue" was a multiple choice question wearing a smock: one tap
+   * and the whole animal changed colour, so nothing was ever painted. The pot has to be
+   * carried over, and the colour then appears only where the brush has actually been —
+   * clipped to the dinosaur's own outline, so a child cannot paint the sky and the
+   * animal filling up is the progress. */
+  /* the grid is finer than the brush so a thin neck or a tail registers as painted
+   * rather than being missed whole between two sample points */
+  const W=420,H=360,GW=12,GH=10,R=34;
   g.say(`Paint the dinosaur ${lower}.`);
-  const dino=el('div','paint-dino',dinoSVG(g.level,'#e9eef0'));g.play.append(dino);
+  const box=el('div','paint-stage drop-target');box.style.setProperty('--ar',`${W}/${H}`);
+  const dino=el('div','paint-dino',dinoSVG(g.level,'#e9eef0'));
+  const cv=el('canvas','paint-cv');cv.width=W;cv.height=H;
+  cv.setAttribute('aria-label',`Paint the ${lower} dinosaur`);
+  box.append(dino,cv);g.play.append(box);
+  const brush=el('div','brush','🖌️');box.append(brush);
+  const acc=document.createElement('canvas');acc.width=W;acc.height=H;
+  const actx=acc.getContext('2d'),ctx=cv.getContext('2d');
+  /* the visible layer is rebuilt from a pristine copy at every dab, because masking the
+   * same canvas over and over would nibble away its own edges */
+  let sil=null;const inside=new Set();
+  const render=()=>{
+   ctx.clearRect(0,0,W,H);ctx.drawImage(acc,0,0);
+   if(sil){ctx.globalCompositeOperation='destination-in';ctx.drawImage(sil,0,0,W,H);ctx.globalCompositeOperation='source-over';}
+  };
+  /* The dinosaur on screen is a photograph cut to its own alpha, so the same picture
+   * is what tells the brush where the animal is. Rasterising the SVG markup instead
+   * cannot work: it carries no xmlns, and its <image> is a relative URL that a data
+   * URL has no base to resolve against, so the mask inside it comes out empty. */
+  /* where the body actually is: the middle of the frame is often empty sky, and paint
+   * dropped there would be erased by the clip and look like nothing had happened */
+  let heart=[W/2,H*.62];
+  const shape=new Image();
+  const photoEl=dino.querySelector('image');
+  if(photoEl)shape.src=photoEl.getAttribute('href');
+  shape.onload=()=>{
+   sil=document.createElement('canvas');sil.width=W;sil.height=H;
+   const sc=sil.getContext('2d');
+   /* the <image> element's own placement, including xMidYMax meet, so the shape the
+    * brush is allowed to paint on sits exactly where the dinosaur is drawn */
+   const x=+(photoEl.getAttribute('x')||0),y=+(photoEl.getAttribute('y')||0);
+   const bw=+(photoEl.getAttribute('width')||W),bh=+(photoEl.getAttribute('height')||H);
+   const k=Math.min(bw/shape.naturalWidth,bh/shape.naturalHeight);
+   const dw=shape.naturalWidth*k,dh=shape.naturalHeight*k;
+   sc.drawImage(shape,x+(bw-dw)/2,y+(bh-dh),dw,dh);
+   const d=sc.getImageData(0,0,W,H).data;
+   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){
+    const px=Math.round((gx+.5)/GW*W),py=Math.round((gy+.5)/GH*H);
+    if(d[(py*W+px)*4+3]>90)inside.add(gy*GW+gx);
+   }
+   if(inside.size<8)for(let i=0;i<GW*GH;i++)inside.add(i);
+   let sx=0,sy=0;
+   inside.forEach(c=>{sx+=((c%GW)+.5)/GW*W;sy+=((c/GW|0)+.5)/GH*H;});
+   heart=[sx/inside.size,sy/inside.size];
+   render();
+  };
+  /* no photograph to clip against means no animal to stay inside, so the whole stage
+   * counts as paintable rather than the round quietly becoming unwinnable */
+  if(!photoEl)for(let i=0;i<GW*GH;i++)inside.add(i);
+  const hit=new Set();
+  let loaded=null;
+  /* coverage is counted on the shape, not on how far the hand travelled: waving the
+   * brush in one corner is a lot of movement and very little painting */
+  const paint=(a,b)=>{
+   /* a little of the photograph is left underneath: fully opaque colour flattens the
+    * dinosaur into a cut-out the moment the first dab lands */
+   actx.globalAlpha=.86;
+   actx.lineCap='round';actx.strokeStyle=loaded[1];actx.lineWidth=R*2;
+   /* a dab has no length, and a zero-length stroke paints nothing at all in Chromium,
+    * so a tap is drawn as the round it is meant to be */
+   if(a[0]===b[0]&&a[1]===b[1]){actx.fillStyle=loaded[1];actx.beginPath();actx.arc(a[0],a[1],R,0,7);actx.fill();}
+   else{actx.beginPath();actx.moveTo(a[0],a[1]);actx.lineTo(b[0],b[1]);actx.stroke();}
+   render();
+   const dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy;
+   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){
+    const c=gy*GW+gx;
+    if(hit.has(c)||!inside.has(c))continue;
+    const px=(gx+.5)/GW*W,py=(gy+.5)/GH*H;
+    const t=l2?Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/l2)):0;
+    if(Math.hypot(px-(a[0]+dx*t),py-(a[1]+dy*t))<=R)hit.add(c);
+   }
+   return inside.size?hit.size/inside.size:0;
+  };
+  const need=g.easy?.5:.68;
+  let finished=false;
+  const finish=()=>{
+   finished=true;cv.classList.add('dry');brush.classList.remove('on');
+   dino.innerHTML=dinoSVG(g.level,target[1]);dino.classList.add('lit');
+   E.sfx('sparkle');E.burstAt(box,{kind:'sparkle',n:20,color:target[1]});
+   g.right(box,{kind:'sparkle',n:16,text:false});
+   g.speak(`A ${lower} dinosaur!`);g.note(`A lovely ${lower} dinosaur!`);
+   g.win({delay:2100});
+  };
+  const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
+  const moveTool=e=>{const r=box.getBoundingClientRect();brush.style.transform=`translate(${e.clientX-r.left-18}px,${e.clientY-r.top-36}px)`;brush.classList.add('on');};
+  let down=false,last=null,lastFx=0;
+  cv.onpointerdown=e=>{
+   if(!loaded){g.note('Carry a pot of paint over to the dinosaur first!');g.speak('Bring a pot of paint over first.');return;}
+   e.preventDefault();down=true;try{cv.setPointerCapture(e.pointerId);}catch{}
+   last=pt(e);paint(last,last);moveTool(e);
+  };
+  cv.onpointermove=e=>{
+   if(loaded&&!finished)moveTool(e);
+   if(!down||finished)return;
+   const p=pt(e);paint(last,p);last=p;
+   const now=performance.now();
+   if(now-lastFx>130){lastFx=now;E.burst(e.clientX,e.clientY,{kind:'drops',n:2,scale:.7,power:.5});}
+   if(inside.size&&hit.size/inside.size>=need)finish();
+  };
+  cv.onpointerup=cv.onpointercancel=()=>{down=false;};
+  cv.onpointerleave=()=>{brush.classList.remove('on');down=false;};
+  const commit=(c,b,gh)=>{
+   if(c!==target){
+    g.wrong(b,{text:`${c[0]} would make it ${c[0].toLowerCase()}! We want ${lower}.`,speech:`That paint makes it ${c[0].toLowerCase()}. We want ${lower}.`});
+    return false;
+   }
+   loaded=c;b.classList.add('gone');if(gh)gh.remove();
+   box.classList.remove('drop-target');
+   g.say('Now paint! Rub all over the dinosaur.');
+   E.sfx('splash');E.burstAt(box,{kind:'drops',n:12,color:c[1]});
+   /* the pot leaves a mark the moment it is set down, so the carry has a result */
+   paint(heart,heart);
+   g.right(box,{kind:'sparkle',n:8,text:false});
+   return true;
+  };
   const opts=g.shuffle([target,...g.shuffle(BASIC.filter(c=>c!==target)).slice(0,g.easy?2:4)]);
-  const box=cards(g,opts.map(c=>potHTML(c,false)),{cls:'pots',labels:opts.map(c=>c[0]),onPick:(i,b)=>{
-   const c=opts[i];
-   dino.innerHTML=dinoSVG(g.level,c[1]);E.animate(dino,[{transform:'scale(.9)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:400});
-   E.sfx('splash');E.burstAt(dino,{kind:'drops',n:12,color:c[1]});
-   if(c!==target){g.wrong(b,{text:`Now the dinosaur is ${c[0].toLowerCase()}! Can you make it ${lower}?`,speech:`That makes ${c[0].toLowerCase()}. Can you make ${lower}?`});return;}
-   box.classList.add('locked');g.right(b,{kind:'sparkle'});dino.classList.add('lit');g.win();
-  }});
-  g.onAssist(()=>g.hint(box.children[opts.indexOf(target)]));
+  const shelf=el('div','choices pots');g.play.append(shelf);
+  const drag=dragger(g);
+  opts.forEach((c,i)=>{
+   const b=el('button','choice',potHTML(c,false));
+   b.dataset.i=i;b.setAttribute('aria-label',c[0]);
+   b.onclick=()=>{if(drag.held||b.dataset.swallow||loaded)return;commit(c,b,null);};
+   drag.attach(b,c,(item,t,gh)=>t===box?commit(item,b,gh):false);
+   shelf.append(b);
+  });
+  g.loop(dt=>{if(g.alive())drag.tick(dt);else drag.release();});
+  g.onAssist(()=>{
+   if(!loaded){const b=[...shelf.children].find(x=>opts[+x.dataset.i]===target);if(b)g.hint(b);}
+   else g.hint(box);
+  });
   return;
  }
  if(mode==='balloons'){
@@ -284,41 +668,157 @@ games.colours=g=>{
  }
  if(mode==='mix'){
   const m=MIXES[g.level%4],a=colours[m[0]],b2=colours[m[1]],res=colours[m[2]];
-  g.say(`Let's make ${m[3]}! Mix ${a[0].toLowerCase()} and ${b2[0].toLowerCase()}.`);
-  const bowl=el('div','mix-bowl',`<div class="mix-paint"></div><span class="mix-q">?</span>`);g.play.append(bowl);
+  /* This used to read the recipe out loud, then watch a child find the two pots
+   * wearing those words and wait half a second while the game mixed them itself.
+   * Now the colour wanted is the thing shown, and which two paints make it is the
+   * question. Both are always on the shelf, and being wrong is free: the first miss
+   * puts the names back on the prompt. Nothing becomes the answer until it is
+   * stirred, so the blend is the reward for the verb rather than a reveal. */
+  const naming=()=>g.mistakes()>0;
+  const ask=()=>g.say(naming()?`Let's make ${m[3]}! Mix ${a[0].toLowerCase()} and ${b2[0].toLowerCase()}.`:`The bowl wants ${m[3]}. Which two paints make that?`);
+  g.play.append(el('div','target-card',`<span class="pot big" style="--c:${res[1]}"></span><small>${m[3]}</small>`));
+  ask();
+  const bowl=el('div','mix-bowl drop-target',`<span class="mix-blob one"></span><span class="mix-blob two"></span><span class="mix-q">?</span>`);g.play.append(bowl);
+  const blobs=[bowl.querySelector('.one'),bowl.querySelector('.two')];
   const extra=g.shuffle(BASIC.filter(c=>c!==a&&c!==b2&&c!==res)).slice(0,g.easy?1:2);
   const opts=g.shuffle([a,b2,...extra]);
-  const used=new Set();
-  const box=cards(g,opts.map(c=>potHTML(c,true)),{cls:'pots',labels:opts.map(c=>c[0]),onPick:(i,b)=>{
-   const c=opts[i];
-   if(c!==a&&c!==b2){g.wrong(b,{text:`${c[0]} is not in this mix. Try ${a[0].toLowerCase()} and ${b2[0].toLowerCase()}!`});return;}
-   if(used.has(c))return;used.add(c);b.classList.add('lit');E.sfx('splash');
-   g.fly(b,bowl,'💧');
-   const paint=bowl.querySelector('.mix-paint');paint.style.background=c[1];paint.style.height=used.size===1?'45%':'72%';
-   if(used.size===2){
-    box.classList.add('locked');
-    g.later(()=>{paint.style.background=res[1];bowl.classList.add('stir');bowl.querySelector('.mix-q').textContent='✨';E.sfx('sparkle');g.speak(`${a[0]} and ${b2[0]} make ${m[3]}!`);g.right(bowl,{kind:'sparkle',n:20});g.win({delay:2300});},500);
-   }else E.step(0);
-  }});
-  g.onAssist(()=>{[...box.children].forEach((c,i)=>{if((opts[i]===a||opts[i]===b2)&&!used.has(opts[i]))g.hint(c);});});
+  const put=[];
+  const drag=dragger(g);
+  const box=el('div','choices pots');g.play.append(box);
+  const stir=()=>{
+   g.say('Now stir them together. Round and round — what happens?');
+   const zone=el('div','stir-zone');
+   const rod=el('div','stir-rod','<i>🪵</i>');
+   const swirl=el('span','bowl-swirl');
+   const spoon=rod.querySelector('i');
+   bowl.append(zone,rod,swirl);
+   /* a real circle measured by travel, not a click counter: turning the wrist is
+    * what makes the two paints one, and it is the same verb as the kitchen pot */
+   const need=(g.easy?.85:1.4)*Math.PI*2;
+   let last=null,acc=0;
+   const angleOf=e=>{const r=bowl.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height*.45),e.clientX-(r.left+r.width/2));};
+   const blend=()=>{
+    zone.onpointerdown=zone.onpointermove=zone.onpointerup=null;
+    zone.remove();rod.remove();swirl.remove();
+    bowl.style.setProperty('--swirl','0');
+    bowl.classList.add('blended');bowl.style.setProperty('--blend',res[1]);
+    bowl.querySelector('.mix-q').textContent='✨';
+    E.sfx('sparkle');E.burstAt(bowl,{kind:'sparkle',n:16,color:res[1]});
+    g.right(bowl,{kind:'sparkle',n:20,text:false});
+    g.speak(`${a[0]} and ${b2[0]} make ${m[3]}!`);
+    g.win({delay:2300});
+   };
+   zone.onpointerdown=e=>{
+    if(!g.alive())return;
+    zone.classList.add('on');try{zone.setPointerCapture(e.pointerId);}catch{}
+    last=angleOf(e);E.sfx('tap');
+   };
+   zone.onpointermove=e=>{
+    if(last===null||!g.alive())return;
+    const ang=angleOf(e);let d=ang-last;
+    /* the wrapped delta is the whole trick: without it, crossing the far side of the
+     * circle would count as almost a full turn backwards and the pot would never fill */
+    if(d>Math.PI)d-=Math.PI*2;else if(d<-Math.PI)d+=Math.PI*2;
+    last=ang;
+    const deg=(ang*180/Math.PI).toFixed(1);
+    rod.style.rotate=deg+'deg';spoon.style.rotate=(-deg)+'deg';
+    acc+=Math.abs(d);
+    bowl.style.setProperty('--swirl',Math.min(1,acc/need).toFixed(3));
+    if(acc>=need)blend();
+   };
+   zone.onpointerup=()=>{zone.classList.remove('on');last=null;};
+  };
+  const pour=(c,b,gh)=>{
+   const i=put.length;
+   put.push(c);b.classList.add('gone');
+   blobs[i].style.background=c[1];blobs[i].classList.add('in');
+   if(gh)gh.remove();
+   E.sfx('splash');E.burstAt(bowl,{kind:'drops',n:10,color:c[1]});
+   g.speak(c[0]);
+   if(put.length<2){E.step(0);g.right(bowl,{kind:'sparkle',n:8,text:false});ask();return true;}
+   bowl.classList.remove('drop-target');
+   g.right(bowl,{kind:'sparkle',n:10,text:false});
+   stir();return true;
+  };
+  const choose=(c,b,gh)=>{
+   if(put.includes(c))return false;
+   if(c!==a&&c!==b2){
+    g.wrong(b,{text:naming()?`${c[0]} is not in this mix.`:`${c[0]} is not part of ${m[3]}. Look at the colour we want.`,speech:`Which two paints make ${m[3]}?`});
+    ask();return false;
+   }
+   return pour(c,b,gh);
+  };
+  opts.forEach((c,i)=>{
+   const b=el('button','choice',potHTML(c,true));
+   b.dataset.i=i;b.setAttribute('aria-label',c[0]);
+   b.onclick=()=>{if(drag.held||b.dataset.swallow)return;choose(c,b,null);};
+   drag.attach(b,c,(item,target,gh)=>target===bowl?pour(item,b,gh):false);
+   box.append(b);
+  });
+  g.loop(dt=>{if(g.alive())drag.tick(dt);else drag.release();});
+  g.onAssist(()=>{
+   if(put.length<2){const b=[...box.children].find(x=>!x.classList.contains('gone')&&(opts[+x.dataset.i]===a||opts[+x.dataset.i]===b2));if(b)g.hint(b);}
+   else g.hint(bowl);
+  });
   return;
  }
- // rainbow: tap the colours from the top of the sky to the bottom
+ /* rainbow: the sky is built from the outside in, one band poured at a time.
+  * This round used to read out the answer every turn — "Now orange" — so all that
+  * was left was finding a named button. Now the empty gap is drawn as an outline
+  * that shows WHERE the next band belongs, and the child has to know which colour
+  * that is. Being wrong is still free: the first mistake puts the names back. */
  const order=[0,1,2,3,4,5].map(i=>colours[i]);
- g.say('Build a rainbow! Start with red.');
- const arcs=el('div','rainbow-build',`<svg viewBox="0 0 400 210" aria-hidden="true">${order.map((c,i)=>`<path class="arc" data-i="${i}" d="M${20+i*14} 200A${180-i*14} ${180-i*14} 0 0 1 ${380-i*14} 200" fill="none" stroke="${c[1]}" stroke-width="13" stroke-linecap="round"/>`).join('')}</svg>`);
+ const arcs=el('div','rainbow-build drop-target',`<svg viewBox="0 0 400 210" aria-hidden="true">${order.map((c,i)=>`<path class="arc" data-i="${i}" d="M${20+i*14} 200A${180-i*14} ${180-i*14} 0 0 1 ${380-i*14} 200" fill="none" stroke="${c[1]}" stroke-width="13" stroke-linecap="round"/>`).join('')}</svg>`);
  g.play.append(arcs);
  let next=0;
+ /* Naming the first two bands teaches the rule; asking from the third onwards is
+  * what tests it. This deliberately does not hang off easy mode, because easy is
+  * on for every child who has never been here, and a round that only asks a
+  * question in hard mode never asks anyone anything. Being wrong puts the names
+  * back for the rest of that rainbow. */
+ const naming=()=>next<2||g.mistakes()>0;
+ const ask=()=>{
+  if(next===0){g.say('Build a rainbow! The outside of the sky is red — pour it on.');return;}
+  if(next===1){g.say('Next is orange, just inside the red. Pour it on.');return;}
+  g.say(naming()?`Now ${order[next][0].toLowerCase()}.`:'Which colour fills that gap?');
+ };
+ const mark=()=>{[...arcs.querySelectorAll('.arc')].forEach((a,i)=>a.classList.toggle('next',i===next));};
+ ask();mark();
+ const drag=dragger(g);
+ const potBox=el('div','choices pots');g.play.append(potBox);
  const opts=g.shuffle(order);
- const box=cards(g,opts.map(c=>potHTML(c,false)),{cls:'pots',labels:opts.map(c=>c[0]),onPick:(i,b)=>{
+ const lay=(b,gh)=>{
+  const c=opts[b.dataset.i];
+  b.classList.add('gone');
+  const arc=arcs.querySelector(`.arc[data-i="${next}"]`);
+  arc.classList.remove('next');arc.classList.add('on');
+  E.step(next);E.sfx('splash');E.burstAt(arc,{kind:'drops',n:10,color:c[1]});
+  g.speak(c[0]);g.right(b,{kind:'sparkle',n:8,pitch:next});
+  if(gh)gh.remove();
+  next++;
+  if(next===order.length){arcs.classList.add('done');E.sfx('sparkle');g.note('A whole rainbow!');g.win({delay:2300});return true;}
+  mark();ask();return true;
+ };
+ const pick=(i,b,gh)=>{
+  if(b.classList.contains('gone'))return false;
   const c=opts[i];
-  if(c!==order[next]){g.wrong(b,{text:`Not yet! The next colour is ${order[next][0].toLowerCase()}.`,speech:`The next colour is ${order[next][0]}.`});return;}
-  b.classList.add('gone');arcs.querySelector(`.arc[data-i="${next}"]`).classList.add('on');
-  E.step(next);g.speak(c[0]);g.right(b,{kind:'sparkle',n:8,pitch:next});next++;
-  if(next===6){arcs.classList.add('done');E.sfx('sparkle');g.win({delay:2300});}
-  else g.say(`Now ${order[next][0].toLowerCase()}.`);
- }});
- g.onAssist(()=>g.hint([...box.children].find((c,i)=>opts[i]===order[next]&&!c.classList.contains('gone'))));
+  if(c!==order[next]){
+   g.wrong(b,{text:naming()?`Not yet! The next colour is ${order[next][0].toLowerCase()}.`:'Look at the gap in the sky — that one is further along the rainbow.',speech:naming()?`The next colour is ${order[next][0]}.`:'Which colour fills that gap?'});
+   return false;
+  }
+  return lay(b,gh);
+ };
+ opts.forEach((c,i)=>{
+  /* no words on the pots: a child should be choosing by looking at the colour, not
+     by matching a written name to a spoken one */
+  const b=el('button','choice',potHTML(c,false));
+  b.dataset.i=i;b.setAttribute('aria-label',c[0]);
+  b.onclick=()=>{if(drag.held||b.dataset.swallow)return;pick(i,b,null);};
+  drag.attach(b,c,(item,target,gh)=>target===arcs?pick(i,b,gh):false);
+  potBox.append(b);
+ });
+ g.loop(dt=>{if(g.alive())drag.tick(dt);else drag.release();});
+ g.onAssist(()=>{const b=[...potBox.children].find(x=>opts[+x.dataset.i]===order[next]&&!x.classList.contains('gone'));if(b)g.hint(b);});
 };
 
 /* ---------- Shape picnic: find, post the shapes, shape hunt, build a picture, riddles ---------- */
@@ -333,8 +833,12 @@ const SHAPE_PATH={
  diamond:'<path d="M50 6L92 50L50 94L8 50Z" stroke-linejoin="round"/>',
  oval:'<ellipse cx="50" cy="50" rx="44" ry="30"/>'
 };
+/* One permanent colour per shape is a giveaway: "the red one" answers the round
+ * without a single side being counted. Rounds deal their own palette instead, so
+ * the shape has to be the only clue. */
+const SHAPE_PAINT=(names,seed)=>{const P=['#f28b82','#6fb7e9','#f6ce4d','#ffb44d','#ee8fb5','#a48bd3','#66b882','#7fd1c1'];const m={};names.forEach((n,i)=>{m[n]=P[(i*3+seed*5)%P.length]});return m};
 const shapeSVG=(n,col=SHAPE_COL[n],extra='')=>`<svg viewBox="0 0 100 100" class="shape" aria-hidden="true" ${extra}><g fill="${col}" stroke="#285357" stroke-width="4">${SHAPE_PATH[n]}</g></svg>`;
-const holeSVG=n=>`<svg viewBox="0 0 100 100" class="shape" aria-hidden="true"><g fill="#00000018" stroke="#285357" stroke-width="3" stroke-dasharray="7 6" opacity=".7">${SHAPE_PATH[n]}</g></svg>`;
+const holeSVG=(n,extra='')=>`<svg viewBox="0 0 100 100" class="shape" aria-hidden="true" ${extra}><g fill="#00000018" stroke="#285357" stroke-width="3" stroke-dasharray="7 6" opacity=".7">${SHAPE_PATH[n]}</g></svg>`;
 const RECIPES=[
  {name:'house',parts:[['square',30,48,42,42,'#6fb7e9'],['triangle',22,18,58,34,'#f28b82'],['circle',72,4,20,20,'#f6ce4d']]},
  {name:'flower',parts:[['square',46,40,8,50,'#66b882'],['diamond',54,56,22,18,'#8fd1a0'],['heart',30,4,40,40,'#ee8fb5']]},
@@ -342,39 +846,91 @@ const RECIPES=[
  {name:'little boat',parts:[['oval',14,60,72,26,'#a47a52'],['triangle',44,14,30,46,'#fff3b0'],['square',24,40,16,18,'#6fb7e9']]},
  {name:'castle',parts:[['square',24,44,52,46,'#cfd8dc'],['triangle',14,16,26,28,'#f28b82'],['triangle',60,16,26,28,'#f28b82'],['circle',42,62,16,16,'#f6ce4d']]}
 ];
-const CLUES=[['triangle','Which shape has three sides?'],['square','Which shape has four equal sides?'],['circle','Which shape is round, with no corners?'],['star','Which shape has five points?'],['heart','Which shape is a love heart?'],['diamond','Which shape looks like a kite?'],['oval','Which shape looks like an egg lying down?']];
+const CLUES=[['triangle','Which shape has three sides?'],['square','Which shape has four equal sides?'],['circle','Which shape is round, with no corners?'],['star','Which shape has five points?'],['heart','Which shape has two round bumps on top and a point at the bottom?'],['diamond','Which shape looks like a kite?'],['oval','Which shape looks like an egg lying down?']];
+/* Where the corners a child can poke sit inside the 0-100 shape box, taken from the
+ * same coordinates as the paths above, and what the shape says about itself once they
+ * have been counted. The round shapes have nothing to count, which is the whole point
+ * of them — the clue is answered by finding no corners, not by missing any. */
+const SHAPE_CORNERS={
+ triangle:[[50,10],[92,88],[8,88]],
+ square:[[12,12],[88,12],[88,88],[12,88]],
+ diamond:[[50,6],[92,50],[50,94],[8,50]],
+ star:[[50,6],[92,37],[76,87],[24,87],[8,37]],
+ heart:[[29,18],[71,18],[50,90]],
+ circle:[],
+ oval:[]
+};
+const SHAPE_SAYS={
+ triangle:'Three straight sides, three corners — a triangle!',
+ square:'Four equal sides, four corners — a square!',
+ diamond:'Four sides and it stands on a point — a diamond!',
+ star:'Five points to count — a star!',
+ heart:'Two round bumps and one point at the bottom — a heart!',
+ circle:'Round and round with no corners at all — a circle!',
+ oval:'Round like an egg lying down, with no corners — an oval!'
+};
 games.shapes=g=>{
  const mode=['find','post','hunt','build','clue'][g.round];
  const target=SHAPES[(g.level*2+g.round*3)%SHAPES.length];
  const pickOthers=(n,not)=>g.shuffle(SHAPES.filter(s=>!not.includes(s))).slice(0,n);
  if(mode==='find'){
   g.say(`Find the ${target}.`);
+  /* The shapes wander through the grass, tipped over, in mixed sizes, and the
+   * colours are dealt afresh every round. Four upright same-sized cards that each
+   * keep their own colour forever teach a child to match a swatch rather than to
+   * count the sides, and it is still a multiple-choice question, not a game. */
   const opts=g.shuffle([target,...pickOthers(g.easy?2:3,[target])]);
-  const box=cards(g,opts.map(s=>shapeSVG(s)),{cls:'shape-choices',labels:opts,onPick:(i,b)=>{
-   if(opts[i]!==target){b.classList.add('gone');g.wrong(b,{text:`That is a ${opts[i]}. Look for the ${target}!`});return;}
-   box.classList.add('locked');g.speak(target);g.right(b);b.classList.add('lit');g.win();
+  const paint=SHAPE_PAINT(opts,g.round);
+  const sizes=g.easy?[104,82,70,94]:[96,68,84,74];
+  const tilts=[-27,-14,6,19,33];
+  const field=roamField(g,opts.map((s,i)=>({
+   value:s,label:s,flip:false,
+   html:shapeSVG(s,paint[s]),
+   size:sizes[i%sizes.length],
+   tilt:tilts[(i+g.round)%tilts.length],
+  })),{cls:' shape-find',height:258,speed:.05,onPick:(it,p,b)=>{
+   if(it.value!==target){b.classList.add('gone');g.wrong(b,{text:`That is a ${it.value}. Find the ${target}!`});return;}
+   field.still();g.speak(target);g.right(b);b.classList.add('lit');g.win();
   }});
-  g.onAssist(()=>g.hint(box.children[opts.indexOf(target)]));
+  g.onAssist(()=>{const hit=field.live().find(p=>p.it.value===target);if(hit)g.hint(hit.b);});
   return;
  }
  if(mode==='post'){
   const mine=g.shuffle([target,...pickOthers(2,[target])]);
-  g.say('Post each shape into its own hole.');
+  const paint=SHAPE_PAINT(mine,g.round+2);
+  /* A shape sits at its own angle and its hole is turned to a different one, so
+   * fitting them together means knowing the shape rather than lining two identical
+   * pictures up. Dragging is the verb; picking up and still works for a small hand
+   * that cannot drag, and for a keyboard. */
+  const tilt=n=>[0,19,-26,34,-12][mine.indexOf(n)%5];
+  const turn=n=>[13,-31,26,7,40][mine.indexOf(n)%5];
+  g.say('Drag each shape into the hole that fits it.');
   const board=el('div','holes');g.play.append(board);
-  const holeOrder=g.shuffle(mine);
-  holeOrder.forEach(s=>{const h=el('button','hole',holeSVG(s));h.dataset.shape=s;h.setAttribute('aria-label',`${s} hole`);board.append(h);});
+  g.shuffle(mine).forEach(s=>{const h=el('button','hole drop-target',holeSVG(s,`style="rotate:${turn(s)}deg"`));h.dataset.shape=s;h.setAttribute('aria-label',`${s} hole`);board.append(h);});
   const tray=el('div','tray shapes-tray');g.play.append(tray);
+  const drag=dragger(g);g.loop(dt=>drag.tick(dt));
   let sel=null,left=mine.length;
   const choose=b=>{tray.querySelectorAll('.tray-item').forEach(x=>x.classList.remove('selected'));sel=b;if(b){b.classList.add('selected');E.sfx('tap');g.speak(b.dataset.shape);}};
-  mine.forEach(s=>{const b=el('button','tray-item',shapeSVG(s));b.dataset.shape=s;b.setAttribute('aria-label',s);b.onclick=()=>choose(sel===b?null:b);tray.append(b);});
-  board.querySelectorAll('.hole').forEach(h=>h.onclick=()=>{
-   if(h.classList.contains('filled'))return;
-   if(!sel){g.note('Tap a shape first, then tap its hole.');g.speak('Tap a shape first.');E.animate(tray,[{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:300});return;}
-   if(sel.dataset.shape!==h.dataset.shape){g.wrong(sel,{text:`The ${sel.dataset.shape} does not fit there. Try another hole!`});return;}
-   const piece=sel;sel=null;piece.classList.add('gone');
-   h.classList.add('filled');h.innerHTML=shapeSVG(h.dataset.shape);E.animate(h.firstChild,[{transform:'translateY(-60px) scale(1.3)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1}],{duration:400,easing:'cubic-bezier(.3,1.4,.5,1)'});
+  const seat=(piece,h)=>{
+   if(h.classList.contains('filled'))return false;
+   if(piece.dataset.shape!==h.dataset.shape){g.wrong(piece,{text:`The ${piece.dataset.shape} does not fit there. Try another hole!`});return false;}
+   sel=null;piece.classList.add('gone');piece.classList.remove('selected');
+   h.classList.add('filled');h.innerHTML=shapeSVG(h.dataset.shape,paint[h.dataset.shape],`style="rotate:${turn(h.dataset.shape)}deg"`);E.animate(h.firstChild,[{transform:'translateY(-60px) scale(1.3)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1}],{duration:400,easing:'cubic-bezier(.3,1.4,.5,1)'});
    E.sfx('thud');g.right(h,{kind:'sparkle'});
    if(--left===0)g.win();
+   return true;
+  };
+  mine.forEach(s=>{
+   const b=el('button','tray-item',shapeSVG(s,paint[s],`style="rotate:${tilt(s)}deg"`));
+   b.dataset.shape=s;b.setAttribute('aria-label',s);
+   b.onclick=()=>{if(drag.held||b.dataset.swallow)return;choose(sel===b?null:b);};
+   drag.attach(b,s,(shape,h)=>seat(b,h));
+   tray.append(b);
+  });
+  board.querySelectorAll('.hole').forEach(h=>h.onclick=()=>{
+   if(h.classList.contains('filled'))return;
+   if(!sel){g.note('Pick a shape up first, then drop it on its hole.');g.speak('Pick a shape up first.');E.animate(tray,[{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:300});return;}
+   seat(sel,h);
   });
   g.onAssist(()=>{if(sel){g.hint([...board.children].find(h=>h.dataset.shape===sel.dataset.shape&&!h.classList.contains('filled')));}else g.hint([...tray.children].find(c=>!c.classList.contains('gone')));});
   return;
@@ -383,12 +939,19 @@ games.shapes=g=>{
   const want=g.easy?3:4;
   const others=pickOthers(3,[target]);
   const list=g.shuffle([...Array(want).fill(target),...Array(g.easy?5:7).fill(0).map((_,i)=>others[i%3])]);
+  const paint=SHAPE_PAINT([target,...others],g.round+3);
   g.say(`Find all the ${target==='star'?'stars':target+'s'}!`);
   const field=el('div','balloons shape-field');g.play.append(field);
   const bar=el('div','want',`<span id="left">${want} to find</span>`);g.play.append(bar);
   let left=want;
+  /* Tipped over and in mixed sizes: a triangle pointing at the sky is the easy
+   * one, and the whole lesson is that it is still a triangle whichever way up it
+   * lands. The colours are dealt for this round only, so they cannot be the clue. */
+  const TILT=[-21,8,29,-9,17,-33,4,24,-16,36];
   list.forEach((s,i)=>{
-   const b=el('button','balloon shape-item',shapeSVG(s));b.style.cssText=`--d:${(i*.31).toFixed(2)}s;--s:${(2.4+i%4*.4).toFixed(1)}s`;b.setAttribute('aria-label',s);
+   const b=el('button','balloon shape-item',shapeSVG(s,paint[s],`style="rotate:${TILT[i%TILT.length]}deg"`));
+   b.style.cssText=`--d:${(i*.31).toFixed(2)}s;--s:${(2.4+i%4*.4).toFixed(1)}s;--bs:${[78,96,66,88][i%4]}px`;
+   b.setAttribute('aria-label',s);b.dataset.value=s;
    b.onclick=()=>{
     if(b.classList.contains('popped'))return;
     if(s!==target){g.wrong(b,{text:`That is a ${s}. We want the ${target}s!`});return;}
@@ -426,56 +989,174 @@ games.shapes=g=>{
   return;
  }
  const [cs,q]=CLUES[(g.level+g.round*2)%CLUES.length];
- g.say(q);
- const opts=g.shuffle([cs,...pickOthers(g.easy?2:3,[cs])]);
- const box=cards(g,opts.map(s=>shapeSVG(s)),{cls:'shape-choices',labels:opts,onPick:(i,b)=>{
-  if(opts[i]!==cs){b.classList.add('gone');g.wrong(b,{text:`Think about the clue: ${q}`});return;}
-  box.classList.add('locked');g.speak(`A ${cs}!`);g.right(b);b.classList.add('lit');g.win();
- }});
- g.onAssist(()=>g.hint(box.children[opts.indexOf(cs)]));
+ /* A diamond has four equal sides too, and an oval is just as round and cornerless as a
+  * circle, so neither may be dealt beside the shape those clues are asking for: a clue
+  * with two right answers stops being a clue the moment a child reasons it out. */
+ const ALSO={square:['diamond'],circle:['oval']};
+ const opts=g.shuffle([cs,...pickOthers(g.easy?2:3,[cs,...(ALSO[cs]||[])])]);
+ const paint=SHAPE_PAINT(opts,g.round+4);
+ /* The clue used to be answered by pointing at one of four shapes sitting in a tidy
+  * row, which is the shape lesson reduced to picking the right picture: a child who
+  * cannot tell a side from a corner still has a one-in-four shot, and a child who
+  * could count the sides is never asked to. So the shapes are loose on a mat instead,
+  * and poking one walks its corners one by one while the game counts them out loud.
+  * The clue is then answered by checking rather than guessing, and the answer is
+  * handed over — carried to the dinosaur's box — rather than tapped in place. */
+ g.say(`${q} Poke the shapes and count their corners to find out!`);
+ const stage=el('div','clue-stage');
+ const mat=el('div','clue-mat');
+ const box=el('div','clue-box drop-target');
+ const dino=D_dino(SPECIES_BY_LEVEL[(g.level+1)%5],{state:'idle',size:118});
+ box.append(dino,el('p','clue-want','Put your shape here!'));
+ stage.append(mat,box);g.play.append(stage);
+ const drag=dragger(g);g.loop(dt=>drag.tick(dt));
+ const TILT=[-11,6,-17,12,-4];
+ const SIZE=[112,92,104,86];
+ let sel=null,inspecting=false;
+ const shapes=opts.map((s,i)=>{
+  const b=el('button','clue-shape');
+  b.dataset.shape=s;b.setAttribute('aria-label',s);
+  /* Tipped and uneven, because a neat row of identical tiles is itself the tell that
+   * this is a question with options underneath. The tilt goes on the whole tile rather
+   * than the picture inside it: the corner marks are children of the tile, so they turn
+   * with it and stay exactly where the corners are. */
+  b.style.setProperty('--rz',`${TILT[i%TILT.length]}deg`);
+  b.style.setProperty('--sz',`${SIZE[i%SIZE.length]}px`);
+  b.innerHTML=shapeSVG(s,paint[s]);
+  const pips=(SHAPE_CORNERS[s]||[]).map(([x,y])=>{const d=el('i','corner-pip');d.style.left=`${x}%`;d.style.top=`${y}%`;return d;});
+  b.append(...pips);mat.append(b);
+  return {s,b,pips,known:false};
+ });
+ const choose=t=>{shapes.forEach(x=>x.b.classList.remove('selected'));sel=t;t.b.classList.add('selected');};
+ const report=t=>{
+  t.known=true;t.b.classList.add('known');
+  g.note(SHAPE_SAYS[t.s]);g.speak(SHAPE_SAYS[t.s]);
+ };
+ const inspect=t=>{
+  if(inspecting)return;
+  if(t.known){g.speak(SHAPE_SAYS[t.s]);return;}
+  inspecting=true;t.b.classList.add('looking');
+  /* The corners are counted one at a time, in order, because the lesson is that a
+   * shape is *defined* by a count and not by a look — so the count has to take time. */
+  if(!t.pips.length)g.later(()=>{t.b.classList.remove('looking');inspecting=false;report(t);},900);
+  else t.pips.forEach((d,i)=>g.later(()=>{
+   d.classList.add('on');E.step(i,.2);g.speak(WORDS[i+1]);
+   if(i===t.pips.length-1)g.later(()=>{t.b.classList.remove('looking');inspecting=false;report(t);},620);
+  },i*600));
+ };
+ const art=n=>/^[aeiou]/.test(n)?'an':'a';
+ const deliver=t=>{
+  if(t.s!==cs){
+   g.wrong(t.b,{text:`That is ${art(t.s)} ${t.s}. ${SHAPE_SAYS[t.s]} The clue wants ${art(cs)} ${cs}.`});
+   dino.setState('sad',900);
+   return false;
+  }
+  t.b.classList.add('used');box.classList.add('full');
+  dino.setState('happy',1600);
+  g.right(box,{kind:'hearts',n:10});
+  g.later(()=>{g.speak(`Yes! ${SHAPE_SAYS[cs]}`);g.win();},600);
+  return true;
+ };
+ shapes.forEach(t=>{
+  t.b.onclick=()=>{if(drag.held||t.b.dataset.swallow||t.b.classList.contains('used'))return;choose(t);inspect(t);};
+  drag.attach(t.b,t,(item,target)=>{if(target!==box)return false;choose(item);return deliver(item);});
+ });
+ box.onclick=()=>{
+  if(box.classList.contains('full'))return;
+  if(!sel){g.note('Pick a shape up first, then bring it over!');g.speak('Pick a shape up first.');return;}
+  deliver(sel);
+ };
+ g.onAssist(()=>{
+  const right=shapes.find(t=>t.s===cs);
+  /* The first nudge points at the shape worth counting. Once it has been counted out the
+   * child already holds the answer, so the nudge moves to where the answer goes. */
+  g.hint(right.known?box:right.b);
+ });
 };
 
 /* ---------- Big & small: biggest, smallest, longest log, line them up, heavy and light ---------- */
 /* Heavy and light, both sides photographed, and never the same picture
- * facing itself across the plank. */
-const SEESAW=[['🪨','🪶'],['🦕','🥚'],['🥁','🍃'],['🧺','🌼'],['🏺','💧'],['🌳','🍂']];
+ * facing itself across the plank. The third number is how many times heavier
+ * the first thing is, which is what decides how far the beam swings. */
+const SEESAW=[['🪨','🪶',6],['🦕','🥚',4],['🥁','🍃',5],['🧺','🌼',7],['🏺','💧',5],['🌳','🍂',8]];
 games.size=g=>{
  const mode=['big','small','log','line','heavy'][g.round];
- const bigger=g.level%2===0;
+ const fig=i=>dinoSVG((g.level+i)%12,['#76c7a2','#ebac7f','#aa9cda','#79b8d3'][i%4]);
  if(mode==='big'||mode==='small'){
   const big=mode==='big';
-  g.say(`Tap the ${big?'biggest':'smallest'} dinosaur.`);
-  const sets=[[70,115,160],[60,100,150],[80,120,170]];
-  const sizes=g.shuffle(sets[(g.level+g.round)%3]);
-  const want=big?Math.max(...sizes):Math.min(...sizes);
-  const box=el('div','choices size-row');g.play.append(box);
-  sizes.forEach(s=>{
-   const b=el('button','choice size-dino',dinoSVG((g.level+sizes.indexOf(s))%12,['#76c7a2','#ebac7f','#aa9cda'][sizes.indexOf(s)%3]));
-   b.style.width=`${s*1.1+30}px`;b.style.setProperty('--h',`${s*.8}px`);b.setAttribute('aria-label',`${s===60||s===70||s===80?'Small':s>=150?'Big':'Medium'} dinosaur`);
-   b.onclick=()=>{
-    if(s!==want){g.wrong(b,{text:`That one is ${big?'smaller':'bigger'}. Look again!`});return;}
-    box.classList.add('locked');g.right(b);b.classList.add('lit');E.sfx(big?'roar':'chirp');g.win();
-   };
-   box.append(b);
-  });
-  g.onAssist(()=>g.hint([...box.children][sizes.indexOf(want)]));
+  const set=g.easy?[58,104,156]:[52,84,120,168];
+  const want=big?Math.max(...set):Math.min(...set);
+  const word=s=>s===Math.max(...set)?'biggest':s===Math.min(...set)?'smallest':'middle';
+  g.say(`The ${big?'biggest':'smallest'} dinosaur is wandering about. Find it and tap it!`);
+  let tried=0;
+  const field=roamField(g,set.map((s,i)=>({html:fig(i),value:String(s),size:s,label:`${word(s)} dinosaur`})),{
+   height:g.easy?232:268,speed:g.easy?.028:.042,cls:' size-field',spread:true,
+   onPick:(it,p,b)=>{
+    const s=+it.value;
+    if(s===want){
+     field.still();b.classList.add('lit');
+     g.right(b,{n:tried});
+     E.sfx(big?'roar':'chirp');
+     g.speak(big?'The biggest one of all!':'The littlest one!');
+     g.win({delay:1700});
+     return;
+    }
+    tried++;
+    /* It bolts rather than simply being marked wrong, so the child watches the
+     * sizes move past each other and makes the comparison again themselves. */
+    p.v*=2.6;
+    g.wrong(b,{text:`That one is ${big?'smaller':'bigger'} — see how it runs!`});
+    g.later(()=>b.classList.add('gone'),620);
+   }});
+  g.onAssist(()=>{const p=field.live().find(c=>+c.it.value===want);if(p)g.hint(p.b);});
   return;
  }
  if(mode==='log'){
-  const longest=g.level%2===0;
-  g.say(`Which log is the ${longest?'longest':'shortest'}?`);
-  const lens=g.shuffle([90,170,250]);
-  const want=longest?250:90;
-  const col=el('div','logs');g.play.append(col);
-  lens.forEach(w=>{
-   const b=el('button','log photo-log',`<span class="log-end"></span>`);b.style.width=`${w}px`;b.setAttribute('aria-label',w===250?'Long log':w===170?'Medium log':'Short log');
-   b.onclick=()=>{
-    if(w!==want){g.wrong(b,{text:`That one is ${longest?'shorter':'longer'}. Which is the ${longest?'longest':'shortest'}?`});return;}
-    col.classList.add('locked');g.right(b);b.classList.add('lit');g.win();
-   };
-   col.append(b);
-  });
-  g.onAssist(()=>g.hint([...col.children][lens.indexOf(want)]));
+  const gap=g.easy?118:152;
+  /* Two of the three reach, so a wrong log teaches the measurement instead of
+   * merely costing a star, and the round cannot be finished by guessing. */
+  const logs=g.shuffle([gap-58,gap+24,gap+98]);
+  const longest=Math.max(...logs);
+  g.say('The stream is too wide to jump across. Drag a log over it!');
+  const run=el('div','crossing');
+  const near=el('div','bank'),far=el('div','bank end');
+  const home=el('em');home.textContent='home';const nest=el('em');nest.textContent='nest';
+  near.append(home,el('span','xface',fig(0)));far.append(nest);
+  const water=el('span','water');
+  const gapEl=el('div','gap drop-target');
+  gapEl.append(el('span','try'),el('span','plank'));
+  const plank=gapEl.querySelector('.plank');
+  run.append(near,water,gapEl,far,el('span','walker',fig(2)));
+  g.play.append(run);
+  let tries=0;
+  const field=grabField(g,logs.map(w=>({html:'',value:String(w),size:w,label:`a log about ${Math.round(w/40)} steps long`})),{
+   height:158,speed:.019,consume:false,
+   onPick:p=>g.say('Good. Now carry it over and lay it across the stream.'),
+   drop:(p,target)=>{
+    if(!target||!target.classList.contains('gap'))return false;
+    const w=+p.it.value;
+    tries++;
+    if(w<gap){
+     plank.style.width=`${w}px`;gapEl.classList.add('short');
+     g.wrong(p.b,{text:'Too short — it will not reach the far bank!'});
+     E.sfx('splash');
+     g.later(()=>field.take(p),560);
+     g.later(()=>{gapEl.classList.remove('short');plank.style.width='';},760);
+     return false;
+    }
+    gapEl.classList.remove('short');gapEl.classList.add('spanned');
+    E.sfx('thud');
+    g.right(p.b,{n:tries});
+    g.speak(w===longest?'What a long log!':'It reaches all the way!');
+    run.classList.add('walk');
+    g.say('Over you go!');
+    g.win({delay:2600});
+    return true;
+   }});
+  /* Point at the shortest log that would actually reach, so the hint teaches
+   * measuring rather than simply handing over the biggest pile of wood. */
+  field.crowd.forEach(p=>p.b.classList.add('log-grab'));
+  g.onAssist(()=>{const p=field.live().find(c=>+c.it.value>=gap);if(p)g.hint(p.b);});
   return;
  }
  if(mode==='line'){
@@ -499,24 +1180,102 @@ games.size=g=>{
   g.onAssist(()=>g.hint([...row.children].find(c=>+c.dataset.s===sizes[next])));
   return;
  }
- // heavy and light on a see-saw
+ /* The balance. It used to stand dead level until the child had already guessed
+  * right, and only tip over afterwards as a reward — so the seesaw proved
+  * nothing and the round was a quiz about which of six pairs of pictures
+  * weighs more, answerable from memory and unanswerable without it. Now the
+  * child builds the experiment. Each thing is picked up and set on an end by
+  * hand, the first side falls for the plainest of reasons, and the plank only
+  * settles once there is something at both ends to settle it. The question is
+  * asked afterwards and of the seesaw, not of a row of cards: touch the thing
+  * on the end that went down. Putting both on one end is refused with a reason,
+  * because that is the arrangement a balance genuinely cannot read. */
  const pair=SEESAW[(g.level*2+g.round)%SEESAW.length];
- const heavyLeft=Math.random()<.5,heavy=pair[0];
- const heavier=g.level%2===0;
- g.say(`Which is ${heavier?'heavier':'lighter'}?`);
- const ss=el('div','seesaw',`<div class="plank"><span class="end l">${heavyLeft?pair[0]:pair[1]}</span><span class="end r">${heavyLeft?pair[1]:pair[0]}</span></div><div class="pivot"></div>`);g.play.append(ss);
- const plank=ss.querySelector('.plank');
- const want=heavier?pair[0]:pair[1];
- const picks=g.shuffle([pair[0],pair[1]]);
- const box=cards(g,picks,{cls:'seesaw-choices',values:picks,onPick:(i,b)=>{
-  const picked=b.dataset.value;
-  if(picked!==want){g.wrong(b,{text:`Hmm, ${heavier?'that one is lighter':'that one is heavier'}. Which is ${heavier?'heavier':'lighter'}?`});return;}
-  box.classList.add('locked');g.right(b);
-  const sideLeft=heavyLeft;plank.style.transform=`rotate(${sideLeft?-11:11}deg)`;E.sfx('thud');b.classList.add('lit');
-  g.speak(heavier?'Heavy!':'Light!');
-  g.win({delay:2200});
- }});
- g.onAssist(()=>g.hint([...box.children].find(c=>c.dataset.value===want)));
+ const heavy=pair[0],light=pair[1];
+ const swing=Math.min(14,4+pair[2]*1.3);
+ const nm=t=>{try{return window.DUFX.objects.spoken(t)||'thing'}catch(e){return 'thing'}};
+ g.say('The seesaw is empty. Pick one of them up and put it on an end!');
+ const ss=el('div','seesaw');
+ const beam=el('div','plank');
+ const spotL=el('div','spot l drop-target'),spotR=el('div','spot r drop-target');
+ beam.append(spotL,spotR);
+ ss.append(beam,el('div','pivot'));
+ g.play.append(ss);
+ const setTip=deg=>{beam.style.transform=`rotate(${deg}deg)`};
+ const side=t=>t===spotL?'l':'r';
+ const other=s=>s==='l'?'r':'l';
+ const on={l:'',r:''};
+ let misses=0,settled=false;
+ /* An end that is loaded stops asking for more: .full is the chapter's own marker
+  * for an occupied zone, so the free end keeps pulsing while the taken one rings.
+  * It stays a drop target all the same, because putting two on one end has to be
+  * caught and explained there rather than bouncing off without a word. */
+ const ends=()=>[spotL,spotR].filter(s=>!s.classList.contains('full'));
+ function judge(b){
+  if(!settled||b.classList.contains('lit'))return;
+  misses++;
+  if(b.dataset.value===heavy){
+   b.classList.add('lit');
+   g.right(b,{n:misses-1});
+   E.sfx('sparkle');
+   g.speak(`${nm(heavy)} — it pulled this side right down!`);
+   g.win({delay:2500});
+   return;
+  }
+  /* The beam is left tipped and its low end made to glow, because the tilt is
+   * the answer. The child is pointed back at the instrument rather than being
+   * handed the square that lights up. */
+  const low=on.l===heavy?spotL:spotR;
+  low.classList.add('low');
+  g.wrong(b,{text:'That one went UP. The heavier thing pulled its side DOWN. Touch the one on the low end!',speech:`Look at the seesaw. ${nm(heavy)} is on the end that went down.`});
+  if(misses>=2)g.hint(low.querySelector('.load'));
+ }
+ const place=(v,b,spot,gh)=>{
+  if(spot.classList.contains('full')){
+   /* Two things on one end is not a mistake to mark down, it is the one thing a
+    * seesaw cannot answer, so the load goes home and the reason is said. */
+   g.note('One on each end! The seesaw can only compare them when they are apart.');
+   return false;
+  }
+  on[side(spot)]=v;
+  b.classList.add('gone');if(gh)gh.remove();
+  const load=el('button','load',v);
+  load.type='button';load.dataset.value=v;load.setAttribute('aria-label',nm(v));
+  spot.append(load);spot.dataset.load=v;spot.classList.add('full');
+  E.sfx('thud');
+  if(!on[other(side(spot))]){
+   setTip(side(spot)==='l'?-swing:swing);
+   g.later(()=>g.say('That end went down because the other one is still empty. Put the other thing on the free end!'),620);
+   return true;
+  }
+  /* Both ends are loaded, so the beam is finally allowed to tell the truth, and
+   * it stops asking to be fed because the weighing is what it is for. */
+  spotL.classList.remove('drop-target');spotR.classList.remove('drop-target');
+  setTip(on.l===heavy?-swing:swing);
+  settled=true;
+  g.later(()=>{
+   g.say('Which is heavier? Touch the one on the end that went DOWN!');
+   [spotL,spotR].forEach(s=>{const l=s.querySelector('.load');l.classList.add('guess');l.onclick=()=>judge(l);});
+  },1000);
+  return true;
+ };
+ const shelf=el('div','choices seesaw-choices');g.play.append(shelf);
+ const drag=dragger(g);
+ [heavy,light].forEach(v=>{
+  const b=el('button','choice',v);
+  b.dataset.value=v;b.setAttribute('aria-label',nm(v));
+  /* The tap route loads the near free end, so a child who cannot drag still
+   * puts the seesaw together themselves instead of answering a card about it. */
+  b.onclick=()=>{if(drag.held||b.dataset.swallow||b.classList.contains('gone'))return;const free=ends();if(free.length)place(v,b,free[0],null);};
+  drag.attach(b,v,(item,t,gh)=>t===spotL||t===spotR?place(item,b,t,gh):false);
+  shelf.append(b);
+ });
+ g.loop(dt=>{if(g.alive())drag.tick(dt);else drag.release();});
+ g.onAssist(()=>{
+  const free=ends();
+  if(free.length){g.hint(free[0]);return;}
+  g.hint((on.l===heavy?spotL:spotR).querySelector('.load'));
+ });
 };
 
 /* ---------- Patterns: what comes next, two gaps, copy the pattern. Every bead plays a note. ---------- */
@@ -540,37 +1299,75 @@ games.pattern=g=>{
  const play=(upTo=full.length)=>{
   beadEls.forEach((b,i)=>{if(i>=upTo||b.classList.contains('blank'))return;g.later(()=>{b.classList.add('ring');E.step(pitch(full[i]),.28);g.later(()=>b.classList.remove('ring'),260);},i*330);});
  };
+ /* A row of cards under the beads is a multiple-choice question the child can
+  * answer by matching a picture that is still sitting on the screen. Picking a
+  * bead up and dropping it into the gap is the same thought with hands in it,
+  * and the row only finishes its song when the bead belongs there. */
+ let onFinish=()=>{};
+ const tray=el('div','tray bead-tray');
+ const drag=dragger(g);g.loop(dt=>drag.tick(dt));
+ let sel=null;
+ const lit=()=>tray.querySelectorAll('.tray-item').forEach(x=>x.classList.toggle('selected',x===sel));
+ const seat=(piece,slot)=>{
+  if(!slot.classList.contains('blank'))return false;
+  const idx=+slot.dataset.slot,t=piece.dataset.bead;
+  if(t!==full[idx]){g.wrong(piece,{text:'That bead does not sing right there. Listen to the row again!'});play(idx);return false;}
+  sel=null;lit();
+  slot.classList.remove('blank','drop-target');slot.textContent=t;
+  E.animate(slot,[{transform:'scale(.3)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:420});
+  g.right(slot,{kind:'sparkle',n:8,pitch:pitch(t),text:false});
+  onFinish();
+  return true;
+ };
+ const choose=b=>{sel=sel===b?null:b;lit();if(sel)E.step(pitch(sel.dataset.bead),.26);};
+ const beadsFor=list=>{
+  tray.innerHTML='';
+  list.forEach(t=>{
+   const b=el('button','tray-item',t);
+   b.dataset.bead=t;b.setAttribute('aria-label',NAME[t]||t);
+   b.onclick=()=>{if(drag.held||b.dataset.swallow)return;choose(b);};
+   drag.attach(b,t,(item,slot)=>seat(b,slot));
+   tray.append(b);
+  });
+  g.play.append(tray);
+ };
  if(mode==='copy'){
-  g.say('Copy the pattern. Tap the pictures in the same order.');
+  g.say('Listen to the row, then build the same one. Drag the beads on in order.');
   beadEls.forEach(b=>string.append(b));
   const mine=el('div','bead-string mine');g.play.append(mine);
-  const slots=full.map(()=>{const s=el('span','bead blank','');mine.append(s);return s;});
+  const slots=full.map((t,i)=>{const s=el('span','bead blank','');s.style.setProperty('--i',i);s.dataset.slot=i;mine.append(s);return s;});
   let at=0;
-  const box=cards(g,kinds.map(t=>t),{cls:'bead-choices',labels:kinds.map(t=>t),onPick:(i,b)=>{
-   if(kinds[i]!==full[at]){g.wrong(b,{text:'Look at the top row. What comes next?'});return;}
-   slots[at].classList.remove('blank');slots[at].textContent=full[at];E.animate(slots[at],[{transform:'scale(.2)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:360});
-   g.right(slots[at],{kind:'sparkle',n:6,pitch:pitch(full[at]),text:false});at++;
-   if(at===full.length){box.classList.add('locked');E.sfx('sparkle');g.win();}
-  }});
-  g.onAssist(()=>g.hint([...box.children].find((c,i)=>kinds[i]===full[at])));
+  const arm=()=>slots.forEach((s,i)=>s.classList.toggle('drop-target',i===at));
+  arm();
+  slots.forEach(s=>s.onclick=()=>{if(!sel){g.note('Pick a bead up first, then drop it on the row.');return;}seat(sel,s);});
+  /* The row used to stay in plain sight while the child copied it, which is
+   * transcription with extra steps rather than a pattern at all. The melody is
+   * the model now; the pictures blur away once they have been heard, and Peek
+   * brings them back for anyone who needs them. */
+  const peek=el('button','pill peek-bead','💤 Hide the row');
+  let shown=true;
+  const show=v=>{shown=v;string.classList.toggle('dimmed',!v);string.classList.toggle('soft',!v&&g.easy);peek.textContent=v?'💤 Hide the row':'👀 Peek at the row';};
+  peek.onclick=()=>{show(!shown);E.sfx('tap');};
+  g.play.append(peek);
+  beadsFor(kinds);
+  onFinish=()=>{if(++at===full.length){g.win();return;}arm();};
+  g.onAssist(()=>{if(!shown)show(true);g.hint(tray.querySelector(`[data-bead="${full[at]}"]`));});
   g.later(()=>play(),600);
+  /* Little explorers get a fainter row rather than no listen at all: easy mode
+   * defaults on, so gating the whole ear task on it meant nobody was ever asked
+   * to hear the pattern. Peek is one obvious tap away for anyone who needs it. */
+  g.later(()=>show(false),600+full.length*330+1100);
   return;
  }
  const gaps=mode==='gaps'?[full.length-2,full.length-1]:[full.length-1];
- g.say(mode==='gaps'?'Two pictures are missing. Fill in the pattern!':'What comes next in the pattern?');
- gaps.forEach(i=>{beadEls[i].classList.add('blank');beadEls[i].textContent='?';});
+ g.say(mode==='gaps'?'Two beads are missing. Drag each one into its gap!':'What comes next? Drag the bead into the gap.');
+ gaps.forEach(i=>{const b=beadEls[i];b.classList.add('blank','drop-target');b.textContent='?';b.dataset.slot=i;
+  b.onclick=()=>{if(!sel){g.note('Pick a bead up first, then drop it in the gap.');return;}seat(sel,b);};});
  beadEls.forEach(b=>string.append(b));
- let gi=0;
  const opts=g.shuffle(kinds.length>=3?kinds:[...kinds,...g.shuffle(pool.filter(t=>!kinds.includes(t))).slice(0,1)]);
- const box=cards(g,opts,{cls:'bead-choices',labels:opts,onPick:(i,b)=>{
-  const idx=gaps[gi];
-  if(opts[i]!==full[idx]){b.classList.add('gone');g.wrong(b,{text:'Listen to the pattern again. What comes next?'});play(idx);return;}
-  const bead=beadEls[idx];bead.classList.remove('blank');bead.textContent=full[idx];E.animate(bead,[{transform:'scale(.3)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:400});
-  g.right(bead,{kind:'sparkle',n:8,pitch:pitch(full[idx])});gi++;
-  box.querySelectorAll('.gone').forEach(x=>x.classList.remove('gone'));
-  if(gi===gaps.length){box.classList.add('locked');g.later(()=>play(),300);g.win({delay:2800});}
- }});
- g.onAssist(()=>g.hint([...box.children].find((c,i)=>opts[i]===full[gaps[gi]])));
+ beadsFor(opts);
+ onFinish=()=>{if(gaps.some(i=>beadEls[i].classList.contains('blank')))return;g.later(()=>play(),300);g.win({delay:2800});};
+ g.onAssist(()=>{const i=gaps.find(i=>beadEls[i].classList.contains('blank'));if(i===undefined)return;g.hint(tray.querySelector(`[data-bead="${full[i]}"]`));});
  g.later(()=>play(),700);
 };
 
@@ -1220,6 +2017,12 @@ const DISHES=[
 ];
 const PANTRY=['🍓','🌿','🍂','🌱','🌰','🌲','🌵','🌾','☘️','🍄','🐟','🪻','🪴','🥚','🍯','💧'];
 const ING_NAME={'🍓':'berries','🌿':'a fern leaf','🍂':'a dry leaf','🌱':'a green sprout','🌰':'a seed cone','🌲':'a pine branch','🌵':'a cycad frond','🌾':'a seed head','☘️':'a moss cup','🍄':'a mushroom','🐟':'a little fish','🪻':'a ginkgo leaf','🪴':'an ivy leaf','🥚':'an egg','🍯':'honey','💧':'cool water'};
+/* The kitchen used to be four screens of pressing the obvious thing: tap the
+ * shelf, tap the stick, tap the fire, tap serve. Now there is one pot that the
+ * child carries through the whole recipe — things are dropped into it, it is
+ * stirred in a circle, it sits on the fire and has to come off at the right
+ * moment, and it is walked over to a hungry friend. Every step keeps a one-tap
+ * route for anyone who cannot make a drag, but the hands do the cooking now. */
 games.cook=g=>{
  const dish=DISHES[(g.level*2+g.round)%DISHES.length];
  const recipe=g.round===2?[...dish.ing,dish.ing[1]]:dish.ing;
@@ -1227,85 +2030,277 @@ games.cook=g=>{
  g.say(`Let's make ${dish.n}!`);
  const card=el('div','recipe');g.play.append(card);
  const kitchen=el('div','kitchen');g.play.append(kitchen);
- const bowl=el('div','cook-bowl','<div class="bowl-in"></div><span class="bowl-rim"></span>');
+ const bowl=el('div','cook-bowl','<div class="bowl-in"></div><div class="bowl-swirl"></div><span class="bowl-rim"></span>');
+ const bowlIn=bowl.querySelector('.bowl-in');
  const dinoEl=D_dino(SPECIES_BY_LEVEL[(g.level+1)%5],{state:'idle',size:150});
  const guest=el('div','guest');guest.append(dinoEl,el('div','guest-say','hungry!'));
  kitchen.append(bowl,guest);
  const controls=el('div','controls-row');g.play.append(controls);
- let at=0,peek=!hidden;
- const bowlIn=bowl.querySelector('.bowl-in');
+ const drag=dragger(g);
+ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ let peek=!hidden,phase='gather',used=[],mix='';
+ let hearth=null,slot=null,readyAt=0,coolOff=0,tries=0;
+ const want=t=>recipe.filter(x=>x===t).length-used.filter(x=>x===t).length;
  const drawCard=()=>{
-  card.innerHTML=`<b class="recipe-title">${dish.n}</b><span class="recipe-items">${recipe.map((x,i)=>`<span class="ri ${i<at?'done':i===at?'now':''}">${peek||i<at?x:'❓'}</span>`).join('')}</span>${hidden?'<button class="pill peek" aria-label="Peek at the recipe">👀 Peek</button>':''}`;
+  card.innerHTML=`<b class="recipe-title">${dish.n}</b><span class="recipe-items">${recipe.map((x,i)=>`<span class="ri ${i<used.length?'done':i===used.length?'now':''}">${peek||i<used.length?x:'❓'}</span>`).join('')}</span>${hidden?'<button class="pill peek" aria-label="Peek at the recipe">👀 Peek</button>':''}`;
   const pk=card.querySelector('.peek');
   if(pk)pk.onclick=()=>{peek=true;drawCard();E.sfx('tap');g.later(()=>{peek=false;drawCard();},2200);};
  };
  drawCard();
- if(hidden){g.say(`Let's make ${dish.n}! Remember the recipe.`);peek=true;drawCard();g.later(()=>{peek=false;drawCard();},3200);}
- // phase 1: gather the ingredients
- const decoys=g.shuffle(PANTRY.filter(x=>!dish.ing.includes(x))).slice(0,g.easy?2:3);
- const opts=g.shuffle([...new Set(recipe),...decoys]);
- const shelf=el('div','shelf');controls.append(shelf);
- const btns=opts.map(x=>{
-  const b=el('button','ingredient',x);b.setAttribute('aria-label',ING_NAME[x]||x);b.dataset.food=x;
-  b.onclick=()=>{
-   if(at>=recipe.length)return;
-   if(x!==recipe[at]){g.wrong(b,{text:peek||!hidden?`Not yet! Next is ${ING_NAME[recipe[at]]}.`:'Not that one. Peek at the recipe!',speech:'Not that one.'});return;}
-   b.classList.add('busy');
-   g.fly(b,bowl,x).then(()=>{
-    b.classList.remove('busy');
-    bowlIn.append(el('span','bi',x));E.sfx('splash');E.step(at,.18);
-    at++;drawCard();g.right(bowl,{kind:'sparkle',n:6,text:false,pitch:at-1});
-    if(at===recipe.length)g.later(stir,500);
-    else if(!hidden)g.speak(`Now add ${ING_NAME[recipe[at]]}.`);
-   });
-  };
-  shelf.append(b);return b;
+ if(hidden){g.say(`Let's make ${dish.n}! Remember what goes in.`);peek=true;drawCard();g.later(()=>{peek=false;drawCard();},3200);}
+ /* The fire is the one part that runs on a clock rather than on taps, so the
+  * round's own frame loop drives it and it stops the moment the round ends. */
+ g.loop(dt=>{
+  if(!g.alive()){drag.release();g.play.classList.remove('grabbing');return;}
+  g.play.classList.toggle('grabbing',!!drag.held);
+  drag.tick(dt);
+  if(phase==='baking'&&performance.now()>=readyAt){
+   phase='ready';
+   bowl.classList.remove('raw');bowl.classList.add('golden');
+   if(hearth)hearth.classList.add('ready');
+   E.sfx('good');E.step(6,.3);
+   g.note("It's golden! Take the pot off the fire.");
+   g.speak("It's ready! Lift it off the fire now.");
+  }else if(phase==='ready'&&performance.now()>=coolOff){
+   burn();
+  }
  });
- g.onAssist(()=>{if(at<recipe.length)g.hint(btns.find(b=>b.dataset.food===recipe[at]));});
- // phase 2: stir
+ /* Pick-up-able when the round wants it, still when it does not — the pot must
+  * not be draggable while it is being filled or stirred. */
+ const setHand=(node,onDrop,big)=>{
+  drag.attach(node,node,(item,target,gh)=>onDrop(target,gh),big?{big:true}:{});
+  const down=node.onpointerdown;
+  node.onpointerdown=null;
+  return on=>{node.classList.toggle('grabbable',!!on);node.onpointerdown=on?down:null;if(!on)node.classList.remove('held');};
+ };
+ // phase 1: gather — the pantry is a set to sort, not a queue to read off
+ const shelf=el('div','shelf');controls.append(shelf);
+ bowl.classList.add('drop-target');
+ const land=(b,gh)=>{
+  const t=b.dataset.food;
+  used.push(t);b.classList.add('gone');
+  const show=()=>{
+   bowlIn.append(el('span','bi',t));E.sfx('splash');
+   drawCard();g.right(bowl,{kind:'sparkle',n:6,text:false,pitch:used.length-1});
+   if(used.length===recipe.length){phase='wait';g.later(stir,750);return;}
+   if(!hidden)g.speak('What else goes in the pot?');
+  };
+  if(gh){gh.remove();show();}else g.fly(b,bowl,t).then(()=>g.alive()&&show());
+ };
+ const putIn=(b,target,gh)=>{
+  if(phase!=='gather'||b.classList.contains('gone'))return false;
+  if(want(b.dataset.food)<=0){
+   g.wrong(b,{text:recipe.includes(b.dataset.food)?'That one is already in the pot!':`${cap(ING_NAME[b.dataset.food])} does not go in ${dish.n}. Look at the card!`});
+   return false;
+  }
+  land(b,gh);return true;
+ };
+ const decoys=g.shuffle(PANTRY.filter(x=>!recipe.includes(x))).slice(0,g.easy?2:3);
+ g.shuffle([...recipe,...decoys]).forEach(t=>{
+  const b=el('button','ingredient',t);b.setAttribute('aria-label',ING_NAME[t]||t);b.dataset.food=t;
+  b.onclick=()=>{if(drag.held||b.dataset.swallow||b.classList.contains('gone'))return;putIn(b,bowl,null);};
+  drag.attach(b,t,(item,target,gh)=>putIn(b,target,gh));
+  shelf.append(b);
+ });
+ const liveIng=()=>[...shelf.children].find(x=>!x.classList.contains('gone')&&want(x.dataset.food)>0);
+ g.onAssist(()=>{
+  if(phase==='gather'){const b=liveIng();if(b)g.hint(b);}
+  else if(phase==='stir')g.hint(bowl);
+  else if(phase==='to-fire')g.hint(hearth);
+  else if(phase==='ready')g.hint(bowl);
+  else if(phase==='serve')g.hint(guest);
+ });
+ // phase 2: stir — a real circle, measured by how far the hand has travelled
  function stir(){
-  controls.innerHTML='';g.say('Now stir it all together! Tap the stick.');
-  let n=0;const need=g.easy?4:6;
-  const stick=el('button','stir','🪵');stick.setAttribute('aria-label','wooden stirring stick');const meter=el('div','want',`Stir: <span id="stirs">0</span> / ${need}`);
-  controls.append(stick,meter);
-  g.onAssist(()=>g.hint(stick));
-  stick.onclick=()=>{
-   n++;meter.querySelector('#stirs').textContent=n;E.sfx('whoosh');E.step(n,.12);
-   bowl.classList.remove('stirring');void bowl.offsetWidth;bowl.classList.add('stirring');
-   E.animate(stick,[{transform:'rotate(0)'},{transform:'rotate(-30deg) translateX(-14px)'},{transform:'rotate(30deg) translateX(14px)'},{transform:'rotate(0)'}],{duration:420});
-   E.burstAt(bowl,{kind:'sparkle',n:4});
-   if(n>=need){stick.disabled=true;g.later(()=>dish.bake?hearthServe():serve(),500);}
-  };
- }
- // phase 3: cook it over the fire
- function hearthServe(){
-  controls.innerHTML='';g.say('Set it on the fire! Tap the hearth.');
-  const hearth=el('button','hearth','<span class="hearth-fire"></span><span class="hearth-label">🔥 Fire pit</span>');controls.append(hearth);
-  g.onAssist(()=>g.hint(hearth));
-  hearth.onclick=()=>{
-   hearth.disabled=true;hearth.classList.add('baking');E.sfx('whoosh');bowl.classList.add('away');
-   const t=el('div','want','Cooking… 🔥');controls.append(t);
-   g.speak('Cooking on the fire!');
-   g.later(()=>{hearth.classList.remove('baking');hearth.classList.add('done');t.textContent='Ready! ✨';E.sfx('good');E.step(7,.3);bowlIn.innerHTML=`<span class="bi big">${dish.result}</span>`;bowl.classList.remove('away');g.later(serve,900);},2600);
-  };
- }
- // phase 4: serve
- function serve(){
+  phase='stir';
   controls.innerHTML='';
-  bowlIn.innerHTML=`<span class="bi big">${dish.result}</span>`;
-  g.say(`Your ${dish.n} is ready! Give it to your friend.`);
-  const plate=el('button','serve',`Serve ${dish.result}`);controls.append(plate);
-  g.onAssist(()=>g.hint(plate));
-  plate.onclick=()=>{
-   plate.disabled=true;
-   const m=guest.getBoundingClientRect();
-   g.fly(bowl,{x:m.left+m.width*.55,y:m.top+m.height*.35},dish.result).then(()=>{
-    safe2(()=>window.DUFX.dinoState(dinoEl,'eat',1200));E.sfx('chomp');E.burstAt(guest,{kind:'sparkle',n:10});
-    bowlIn.innerHTML='';guest.querySelector('.guest-say').textContent='yum!';
-    g.later(()=>{safe2(()=>window.DUFX.dinoState(dinoEl,'happy'));E.sfx('roar');g.speak('Yum! Delicious!');g.right(guest,{kind:'stars',n:16,text:'Yummy!'});g.win({delay:2000});},900);
-   });
+  bowl.classList.remove('drop-target');
+  g.say('Now stir it round and round until it is smooth!');
+  const zone=el('div','stir-zone');
+  const rod=el('div','stir-rod','<i>🪵</i>');
+  const spoon=rod.querySelector('i');
+  bowl.append(zone,rod);
+  const meter=el('div','want','Stir it round!');controls.append(meter);
+  const need=(g.easy?1.15:2.05)*Math.PI*2;
+  const quarter=Math.PI/2;
+  let acc=0,last=null,trav=0;
+  const angleOf=e=>{const r=bowl.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height*.3),e.clientX-(r.left+r.width/2));};
+  const point=a=>{
+   const deg=a*180/Math.PI;
+   rod.style.rotate=deg.toFixed(1)+'deg';
+   spoon.style.rotate=(-deg).toFixed(1)+'deg';
   };
+  const add=d=>{
+   const before=Math.floor(acc/quarter);
+   acc+=Math.abs(d);
+   const after=Math.floor(acc/quarter);
+   if(after>before){
+    E.sfx('whoosh');E.step(after,.12);
+    bowl.classList.remove('stirring');void bowl.offsetWidth;bowl.classList.add('stirring');
+    E.burstAt(bowl,{kind:'sparkle',n:3});
+   }
+   const p=Math.min(1,acc/need);
+   bowl.style.setProperty('--swirl',p.toFixed(3));
+   const word=p>=.99?'Perfectly smooth!':p>=.62?'Getting smooth…':p>=.3?'Keep going, round and round!':'Stir it round!';
+   if(meter.textContent!==word){meter.textContent=word;meter.classList.toggle('nearly',p>=.62&&p<.99);} /* du-own-text read only to skip a redundant write; these words are this file's own and hold no glyph */
+   if(acc>=need)smooth();
+  };
+  const smooth=()=>{
+   phase='wait';
+   zone.onpointerdown=zone.onpointermove=null;
+   mix=bowlIn.innerHTML;
+   bowl.classList.remove('stirring');
+   /* the swirl is the mixing itself: once it is smooth the food has to be visible
+    * again, otherwise a white fog sits on the pot for the rest of the round */
+   bowl.style.setProperty('--swirl','0');
+   g.right(bowl,{kind:'sparkle',n:10,text:'Smooth!'});
+   g.speak('Lovely and smooth!');
+   /* from here on the pot belongs to the child's hands */
+   setPotHand(true);
+   g.later(()=>{zone.remove();rod.remove();if(dish.bake)fire();else cooked();},1000);
+  };
+  zone.onpointerdown=e=>{
+   e.preventDefault();
+   try{zone.setPointerCapture(e.pointerId);}catch{}
+   last=angleOf(e);trav=0;zone.classList.add('on');point(last);
+  };
+  zone.onpointermove=e=>{
+   if(last===null)return;
+   const a=angleOf(e);
+   let d=a-last;
+   if(d>Math.PI)d-=Math.PI*2;
+   if(d<-Math.PI)d+=Math.PI*2;
+   last=a;point(a);
+   /* stirring means going round the middle: a sweep that crosses it is the hand
+    * leaving the bowl, and that should not count as work */
+   if(Math.abs(d)>1.5)return;
+   trav+=Math.abs(d);add(d);
+  };
+  const lift=()=>{
+   if(last===null)return;
+   last=null;zone.classList.remove('on');
+   /* a tap still stirs, a quarter turn at a time, so the circle is the honest way
+    * round and not the only way */
+   if(trav<quarter)add(quarter);
+  };
+  zone.onpointerup=lift;zone.onpointercancel=lift;
  }
+ // phase 3: the fire, which asks the child to read the pot rather than press it
+ function fire(){
+  controls.innerHTML='';
+  hearth=el('div','hearth drop-target','<span class="hearth-fire"></span><span class="hearth-slot"></span><span class="hearth-label">🔥 Fire pit</span>');
+  controls.append(hearth);
+  slot=hearth.querySelector('.hearth-slot');
+  /* The friend is a place to put the pot from the fire onwards, otherwise there is
+   * nothing legal to drop it on once it has to come *off* the fire, and lifting it
+   * off would only work with a tap. */
+  guest.classList.add('drop-target');
+  phase='to-fire';
+  g.say('Set the pot on the fire!');
+  g.speak('Put the pot on the fire, then keep an eye on it.');
+ }
+ const heat=()=>g.easy?3600:2350;
+ /* Calm mode has no clock at all: the dish waits on the fire until it is
+  * fetched, because a child who is struggling with timing should not be made to
+  * fail at watching it. */
+ const grace=()=>g.calm?Infinity:(g.easy?5400:3200);
+ const armBake=()=>{
+  tries++;
+  phase='baking';
+  bowl.classList.remove('cooked','golden','burnt');bowl.classList.add('raw');
+  hearth.classList.add('baking');
+  readyAt=performance.now()+Math.round(heat()*(1+(tries-1)*.7));
+  const gr=grace();
+  coolOff=gr===Infinity?Infinity:readyAt+Math.round(gr*(1+(tries-1)*.5));
+  g.speak('Let it cook on the fire.');
+ };
+ const offFire=()=>{
+  kitchen.insertBefore(bowl,guest);
+  if(hearth){hearth.classList.remove('baking','ready');hearth.classList.add('done');}
+  bowl.classList.remove('raw','golden');bowl.classList.add('cooked');
+  bowlIn.innerHTML=`<span class="bi big">${dish.result}</span>`;
+  E.sfx('good');E.step(7,.3);
+  /* lifting it off the fire and bringing it to a hungry friend is one carry, not
+   * two screens with a button between them */
+  feed();
+ };
+ const burn=()=>{
+  phase='to-fire';
+  bowl.classList.remove('golden');bowl.classList.add('burnt');
+  bowlIn.innerHTML=`<span class="bi big char">${dish.result}</span>`;
+  hearth.classList.remove('baking','ready');
+  g.wrong(bowl,{text:'Oh! That one got too dark — the fire was hungrier than we thought.'});
+  g.speak('Let us try the fire once more.');
+  g.later(()=>{
+   if(!g.alive())return;
+   kitchen.insertBefore(bowl,guest);
+   bowl.classList.remove('burnt');
+   bowlIn.innerHTML=mix;
+   g.note('Put it back on the fire, and lift it off as soon as it turns golden.');
+  },1200);
+ };
+ function cooked(){
+  phase='serve';
+  bowl.classList.remove('raw','golden');bowl.classList.add('cooked');
+  bowlIn.innerHTML=`<span class="bi big">${dish.result}</span>`;
+  guest.classList.add('drop-target');
+  g.say(`No fire needed for ${dish.n}! Take it to your friend.`);
+  g.speak('Bring it to your friend.');
+ }
+ const setPotHand=setHand(bowl,(target,gh)=>{
+  if(phase==='to-fire'){
+   if(target===guest){g.wrong(bowl,{soft:true,text:'The fire first — it is still raw!'});return false;}
+   if(target!==hearth)return false;
+   if(gh)gh.remove();
+   slot.append(bowl);armBake();return true;
+  }
+  if(phase==='baking'){
+   g.wrong(bowl,{soft:true,text:'Not yet — it is still pale in the middle!'});
+   return false;
+  }
+  if(phase==='ready'){
+   if(target===hearth){g.note('Hold it there and look: is it golden all over?');return false;}
+   if(target!==guest){g.note('Bring the pot across to your friend.');return false;}
+   if(gh)gh.remove();
+   offFire();return true;
+  }
+  if(phase==='serve'){
+   if(target!==guest){g.note('Your hungry friend is right over there!');return false;}
+   if(gh)gh.remove();
+   feed();return true;
+  }
+  return false;
+ },true);
+ // phase 4: serve — the pot arrives at a mouth, and the mouth answers
+ const feed=()=>{
+  phase='done';
+  setPotHand(false);
+  guest.classList.remove('drop-target');
+  if(hearth)hearth.classList.remove('drop-target','baking','ready');
+  /* the line has to change the moment the pot lands, or the screen keeps asking for
+   * a fire that is already done with */
+  g.say('Dinner is served!');
+  bowlIn.innerHTML='';
+  const plate=el('div','dish-plate',dish.result);
+  guest.append(plate);
+  guest.querySelector('.guest-say').textContent='yum!';
+  safe2(()=>window.DUFX.dinoState(dinoEl,'eat',1200));E.sfx('chomp');E.burstAt(guest,{kind:'sparkle',n:10});
+  g.later(()=>{
+   plate.remove();
+   safe2(()=>window.DUFX.dinoState(dinoEl,'happy'));E.sfx('roar');g.speak('Yum! Delicious!');
+   g.right(guest,{kind:'stars',n:16,text:'Yummy!'});g.win({delay:2000});
+  },1200);
+ };
+ bowl.onclick=()=>{
+  if(drag.held||bowl.dataset.swallow)return;
+  if(phase==='to-fire'){slot.append(bowl);armBake();E.animate(bowl,[{transform:'scale(.94)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:340});}
+  else if(phase==='baking')g.wrong(bowl,{soft:true,text:'Not yet — it is still pale in the middle!'});
+  else if(phase==='ready')offFire();
+  else if(phase==='serve'){
+   const m=guest.getBoundingClientRect();
+   g.fly(bowl,{x:m.left+m.width*.55,y:m.top+m.height*.35},dish.result).then(()=>g.alive()&&feed());
+  }
+ };
 };
 
 /* ---------- Dress up: get Dino ready for the day in the valley, then style it freely and take a photo ---------- */

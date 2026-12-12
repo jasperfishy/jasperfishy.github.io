@@ -4,8 +4,17 @@
  * Three tiers grow with the rounds: more footprints, a duskier field, and a speed time kept for next time.
  * New this version: hazards really are in the way — mud, a river and a fallen log rise up ahead of you as you walk.
  * Tap one to lay a stepping stone and bank a footprint token (saved on this device); walk straight into it and you
- * get mud on your boots instead. The last badge you earn is read out when the trail ends. */
-import { createPlay, shuffle, getExtras, collect, collection } from "../adv-kit.js";
+ * get mud on your boots instead. The last badge you earn is read out when the trail ends.
+ * This version: the trail tells its own story — "I saw it!" discoveries unlock as you walk, a detective
+ * journal collects them, and the finale argues the case with the child's own clues first. */
+import {
+  createPlay,
+  shuffle,
+  getExtras,
+  collect,
+  collection,
+  escapeText
+} from "../adv-kit.js";
 
 const MAKERS = [
   { sp: "trex", color: "green", name: "Tyrannosaurus", print: "toes", size: 64, fact: "Three big toes, just like a giant bird!" },
@@ -31,6 +40,15 @@ const HAZARDS = {
   log: { icon: "🪵", fix: "🌿", word: "a fallen log", sfx: "thud", step: "Oof! You tumbled over the fallen log 🪵" }
 };
 const HAZ_IDS = ["mud", "river", "log"];
+/* "I saw it!" discoveries the tracker unlocks as the trail is walked: the trail tells
+ * its own story, and every discovery is a real clue about the print-maker. */
+const WONDER = [
+  "The mud kept a perfect copy of every step!",
+  "The bugs scattered their snacks and ran!",
+  "A twig snapped — the maker stomped right past here!",
+  "A feather stuck on the bush — the maker has feathers?",
+  "The puddle still ripples where a huge foot splashed!"
+];
 const TOKENS_KEY = "trail-tokens"; // saved inside du-adv-extras-v1 via collect()
 
 export function mountTrail(context) {
@@ -65,9 +83,16 @@ export function mountTrail(context) {
     (tier >= 2 ? '<i style="position:absolute;left:52%;top:4%;font-size:30px;pointer-events:none">🍄</i><i style="position:absolute;left:70%;top:90%;font-size:26px;pointer-events:none">🌼</i><i style="position:absolute;left:14%;top:88%;font-size:26px;pointer-events:none">🦋</i>' : "") +
     (tier >= 3 ? '<i style="position:absolute;left:86%;top:6%;font-size:30px;pointer-events:none">🌙</i><i style="position:absolute;left:34%;top:6%;font-size:22px;pointer-events:none">✨</i><span style="position:absolute;inset:0;background:linear-gradient(rgba(50,44,104,.26),transparent 60%);pointer-events:none"></span>' : "") +
     '<div class="tr-tracker" id="trTracker"></div><div class="tr-mystery" id="trMystery" hidden></div></div><div class="tr-quiz" id="trQuiz" hidden></div>' +
-    '<p style="text-align:center;margin:8px 0 0"><button type="button" class="pk-btn" id="trHelp">🔎 Show the next footprint ×3</button></p>';
+    '<p style="text-align:center;margin:8px 0 0"><button type="button" class="pk-btn" id="trHelp">🔎 Show the next footprint ×3</button> ' +
+    '<button type="button" class="pk-btn" id="trJournal" style="display:none">✨ My discoveries ×0</button></p>';
   const field = board.querySelector(".tr-field"), tracker = board.querySelector("#trTracker"), quiz = board.querySelector("#trQuiz"), mystery = board.querySelector("#trMystery");
   const tokenBar = board.querySelector("#trTokens"), badgeEl = board.querySelector("#trBadge");
+  const journalBtn = board.querySelector("#trJournal");
+  journalBtn.addEventListener("click", function () {
+    if (!journal.length) { play.say("Nothing discovered yet — keep walking the trail!", 2200); return; }
+    play.say("I saw it! " + journal[journal.length - 1] + " (" + journal.length + " discoveries)", 3400);
+    if (F.sfx) F.sfx.chirp();
+  });
   tracker.innerHTML = F.dinoHTML("raptor", { color: "yellow", state: "idle", size: "100%" });
   // path points (percent of the field): a winding line, footprints evenly spaced along it
   const REF = 500, wantGap = Math.min(maker.size * 1.0, 60);
@@ -102,6 +127,8 @@ export function mountTrail(context) {
     return el;
   });
   let next = 0, hintTimer = 0, helps = 3;
+  /* The tracker's discovery journal — tap "My discoveries" to read the trail's story back. */
+  const journal = [];
   const t0 = Date.now();
   board.querySelector("#trHelp").addEventListener("click", function () {
     if (!helps || next >= count) return;
@@ -239,6 +266,18 @@ export function mountTrail(context) {
       if (F.sfx) F.sfx.thud();
       F.pulse && F.pulse(el);
       if ((i + 1) % 5 === 0 && F.sfx) F.sfx.chirp();
+      /* An "I saw it!" discovery every five footprints — the trail tells its own story. */
+      if (i + 1 < count && (i + 1) / 5 <= WONDER.length) {
+        const won = WONDER[(i + 1) / 5 - 1];
+        journal.push(won);
+        journalBtn.style.display = "";
+        journalBtn.textContent = "✨ My discoveries ×" + journal.length;
+        play.say("I saw it! " + won, 3200);
+        if (F.burst && F.motionOK && F.motionOK()) {
+          const rr = el.getBoundingClientRect();
+          F.burst(rr.left + rr.width / 2, rr.top, { kind: "sparkle", n: 8 });
+        }
+      }
       if (F.burst) F.burst(r.left + r.width / 2, r.top + r.height / 2, { kind: "dust", n: 8 });
       play.good(el, { text: next === count ? "The end of the trail!" : null });
       if (next === Math.ceil(count / 2)) { play.say("Halfway along the trail! 🎉", 2200); if (F.floatText) F.floatText(r.left + r.width / 2, r.top - 12, "½ way!"); }
@@ -270,8 +309,39 @@ export function mountTrail(context) {
     const decoys = context.challenge >= 4 ? 3 : 2;
     const options = shuffle(MAKERS.filter(function (m) { return m !== maker; })).slice(0, decoys).concat([maker]);
     quiz.hidden = false;
-    quiz.innerHTML = '<p class="tr-q">Who made the footprints?</p><div class="tr-opts"></div>';
     quiz._makerSp = maker.sp; // verification hook: which silhouette is the answer
+    /* Detective round first: one reasoning step before the footprints are matched to a
+     * face. The right answer is written in the prints the child has just walked over. */
+    detectiveRound(maker, options, quiz, decoys);
+  }
+
+  function detectiveRound(maker, options, quiz, decoys) {
+    const big = maker.size >= 50;
+    const right = "case-right";
+    const cases = shuffle([
+      { id: right, text: (maker.print === "toes" ? "Pointy, grabby toes" : "Wide, round feet") + " — and prints " + (big ? "as long as an arm, so a HUGE maker" : "smaller than my head, so a small maker") },
+      { id: "case-toes", text: maker.print === "toes" ? "Wide, round feet that stomp and munch plants" : "Pointy, grabby toes that grab food" },
+      { id: "case-size", text: big ? "Tiny prints — the maker was small as a cat" : "Enormous prints — the maker was as big as a house" }
+    ]);
+    quiz.innerHTML = '<p class="tr-q">Detective time! Which fact helps you name the print-maker?</p><div class="tr-opts"></div>';
+    cases.forEach(function (w) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "tr-opt";
+      b.innerHTML = '<span class="du-display" style="font-size:24px" aria-hidden="true">🔍</span><span style="flex:1">' + escapeText(w.text) + '</span><span class="tr-mag">✨</span>';
+      b.setAttribute("aria-label", "A detective clue");
+      b.addEventListener("click", function () {
+        if (w.id !== right) { b.classList.add("tr-wrong"); play.miss(b, "Look back at the footprints you walked on — which fact is true?"); window.setTimeout(function () { b.classList.remove("tr-wrong"); }, 600); return; }
+        b.classList.add("tr-right");
+        play.good(b, { text: "Detective!" });
+        showBadge("dino-detective", '<span class="du-display">🔍</span>', "Every clue matched. Mystery solved!");
+        /* the butterfly bonus is on its own 22s loop in the kit — no double-call here */
+        window.setTimeout(function () { silhouetteRound(maker, options, quiz, decoys); }, 1300);
+      });
+    });
+  }
+
+  function silhouetteRound(maker, options, quiz, decoys) {
+    quiz.innerHTML = '<p class="tr-q">Who made the footprints?</p><div class="tr-opts"></div>';
     shuffle(options).forEach(function (m) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "tr-opt";
