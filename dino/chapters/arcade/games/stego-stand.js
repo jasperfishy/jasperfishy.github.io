@@ -3,7 +3,7 @@
 // eggs. Turn the spiked tail toward the threat and time the sweep. Every clean
 // stand feeds the plate-sail; a full sail makes the next swing a hammer.
 
-import { canvasTex, grain, rng, clamp, W } from '../engine.js?v=du-7bbe74f0fa9fa500';
+import { canvasTex, grain, rng, clamp, W } from '../engine.js?v=du-f9f84fbb35091479';
 
 const GROUND = 468;
 const FEET = 500;

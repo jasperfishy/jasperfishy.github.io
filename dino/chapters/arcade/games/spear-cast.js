@@ -1,7 +1,7 @@
 // Spear Cast — the bright shallows.
 // The water lies about where the fish is. Draw, lead, and cast at the shadow.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-7bbe74f0fa9fa500';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-f9f84fbb35091479';
 
 const SURFACE = 62;
 const FLOOR = 496;

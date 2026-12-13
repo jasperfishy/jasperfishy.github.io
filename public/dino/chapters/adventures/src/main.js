@@ -464,6 +464,10 @@ function openActivity(id) {
 // and shut their music, timers and animation frames down on the spot instead of
 // waiting for an observer to notice they had been thrown away.
 function leaveStage() {
+  // Leaving an activity clears its world too. Without this the bed the game
+  // set (the beach chase's ocean, weather's rain) keeps playing over the
+  // home screen and the next activity until a new game happens to replace it.
+  if (window.DUFX && DUFX.ambient) DUFX.ambient(null);
   const stage = activeContext && activeContext.stage;
   if (stage) { try { stage.dispatchEvent(new CustomEvent("du-leave")); } catch (error) { /* no event support */ } }
   activeContext = null;

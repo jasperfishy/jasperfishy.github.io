@@ -1,26 +1,26 @@
-import { registerModule, getModule } from "./module-registry.js?v=du-7bbe74f0fa9fa500";
-import { awardSticker, albumHTML, getExtras, STICKERS } from "./adv-kit.js?v=du-7bbe74f0fa9fa500";
-import { mountBuilder } from "./modules/builder.js?v=du-7bbe74f0fa9fa500";
-import { mountJigsaw } from "./modules/jigsaw.js?v=du-7bbe74f0fa9fa500";
-import { mountFossil } from "./modules/fossil.js?v=du-7bbe74f0fa9fa500";
-import { mountMemory } from "./modules/memory.js?v=du-7bbe74f0fa9fa500";
-import { mountPicnic } from "./modules/picnic.js?v=du-7bbe74f0fa9fa500";
-import { mountTrail } from "./modules/trail.js?v=du-7bbe74f0fa9fa500";
-import { mountHatchling } from "./modules/hatchling.js?v=du-7bbe74f0fa9fa500";
-import { mountShapeSafari } from "./modules/shape-safari.js?v=du-7bbe74f0fa9fa500";
-import { mountDinoBeat } from "./modules/dino-beat.js?v=du-7bbe74f0fa9fa500";
-import { mountHabitatBuilder } from "./modules/habitat-builder.js?v=du-7bbe74f0fa9fa500";
-import { mountStorybook } from "./modules/storybook.js?v=du-7bbe74f0fa9fa500";
-import { mountDinoDiscoveries, PREHISTORIC_CREATURES, speciesFor } from "./modules/dino-discoveries.js?v=du-7bbe74f0fa9fa500";
-import { mountDinoCare } from "./modules/dino-care.js?v=du-7bbe74f0fa9fa500";
-import { mountMummyCozyCorner } from "./modules/mummy-cozy-corner.js?v=du-7bbe74f0fa9fa500";
-import { mountMoonbeamRescue } from "./modules/moonbeam-rescue.js?v=du-7bbe74f0fa9fa500";
-import { mountDinoParade } from "./modules/dino-parade.js?v=du-7bbe74f0fa9fa500";
-import { mountDaddyChase } from "./modules/daddy-chase.js?v=du-7bbe74f0fa9fa500";
-import { mountDinoQuest } from "./modules/dino-quest.js?v=du-7bbe74f0fa9fa500";
-import { mountDinoRescue } from "./modules/dino-rescue.js?v=du-7bbe74f0fa9fa500";
-import { mountDinoConstellations } from "./modules/dino-constellations.js?v=du-7bbe74f0fa9fa500";
-import { mountSkyMail, mountWeatherWorkshop } from "./modules/wonder-activities.js?v=du-7bbe74f0fa9fa500";
+import { registerModule, getModule } from "./module-registry.js?v=du-f9f84fbb35091479";
+import { awardSticker, albumHTML, getExtras, STICKERS } from "./adv-kit.js?v=du-f9f84fbb35091479";
+import { mountBuilder } from "./modules/builder.js?v=du-f9f84fbb35091479";
+import { mountJigsaw } from "./modules/jigsaw.js?v=du-f9f84fbb35091479";
+import { mountFossil } from "./modules/fossil.js?v=du-f9f84fbb35091479";
+import { mountMemory } from "./modules/memory.js?v=du-f9f84fbb35091479";
+import { mountPicnic } from "./modules/picnic.js?v=du-f9f84fbb35091479";
+import { mountTrail } from "./modules/trail.js?v=du-f9f84fbb35091479";
+import { mountHatchling } from "./modules/hatchling.js?v=du-f9f84fbb35091479";
+import { mountShapeSafari } from "./modules/shape-safari.js?v=du-f9f84fbb35091479";
+import { mountDinoBeat } from "./modules/dino-beat.js?v=du-f9f84fbb35091479";
+import { mountHabitatBuilder } from "./modules/habitat-builder.js?v=du-f9f84fbb35091479";
+import { mountStorybook } from "./modules/storybook.js?v=du-f9f84fbb35091479";
+import { mountDinoDiscoveries, PREHISTORIC_CREATURES, speciesFor } from "./modules/dino-discoveries.js?v=du-f9f84fbb35091479";
+import { mountDinoCare } from "./modules/dino-care.js?v=du-f9f84fbb35091479";
+import { mountMummyCozyCorner } from "./modules/mummy-cozy-corner.js?v=du-f9f84fbb35091479";
+import { mountMoonbeamRescue } from "./modules/moonbeam-rescue.js?v=du-f9f84fbb35091479";
+import { mountDinoParade } from "./modules/dino-parade.js?v=du-f9f84fbb35091479";
+import { mountDaddyChase } from "./modules/daddy-chase.js?v=du-f9f84fbb35091479";
+import { mountDinoQuest } from "./modules/dino-quest.js?v=du-f9f84fbb35091479";
+import { mountDinoRescue } from "./modules/dino-rescue.js?v=du-f9f84fbb35091479";
+import { mountDinoConstellations } from "./modules/dino-constellations.js?v=du-f9f84fbb35091479";
+import { mountSkyMail, mountWeatherWorkshop } from "./modules/wonder-activities.js?v=du-f9f84fbb35091479";
 
 const STORAGE_KEY = "dinosaur-universe-player-v1";
 const EMBEDDED = window.self !== window.top;
@@ -464,6 +464,10 @@ function openActivity(id) {
 // and shut their music, timers and animation frames down on the spot instead of
 // waiting for an observer to notice they had been thrown away.
 function leaveStage() {
+  // Leaving an activity clears its world too. Without this the bed the game
+  // set (the beach chase's ocean, weather's rain) keeps playing over the
+  // home screen and the next activity until a new game happens to replace it.
+  if (window.DUFX && DUFX.ambient) DUFX.ambient(null);
   const stage = activeContext && activeContext.stage;
   if (stage) { try { stage.dispatchEvent(new CustomEvent("du-leave")); } catch (error) { /* no event support */ } }
   activeContext = null;

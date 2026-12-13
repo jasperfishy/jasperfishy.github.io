@@ -45,7 +45,7 @@ export function mountDaddyChase(context) {
   const unlocked = DINOS.slice(0, Math.min(DINOS.length, 3 + Math.floor((level - 1) / 2)));
   const name = context.playerName ? context.playerName : 'you';
   let raf = 0, alive = true;
-  const stop = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fit); };
+  const stop = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fit); if (window.DUFX && DUFX.ambient) DUFX.ambient(null); };
   context.stage.addEventListener('du-leave', stop);
   const obs = new MutationObserver(() => { if (!document.contains(context.stage)) { stop(); obs.disconnect(); } });
   obs.observe(document.body, { childList: true, subtree: true });

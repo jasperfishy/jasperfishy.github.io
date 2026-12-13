@@ -1,7 +1,7 @@
 // Bone Bridge — an ice ravine, a swinging rib, and a herd that trusts you.
 // Lay the next span before the lead walker runs out of bone.
 
-import { canvasTex, grain, rng, clamp, lerp, W } from '../engine.js?v=du-7bbe74f0fa9fa500';
+import { canvasTex, grain, rng, clamp, lerp, W } from '../engine.js?v=du-f9f84fbb35091479';
 
 const LEFT = 150;
 const RIGHT = 828;

@@ -1,7 +1,7 @@
 // Thermal Soar — the canyon at afternoon.
 // Height is money, and the only bank in it is the warm air coming off the rock.
 
-import { canvasTex, grain, rng, clamp, lerp, MOODS, W } from '../engine.js?v=du-7bbe74f0fa9fa500';
+import { canvasTex, grain, rng, clamp, lerp, MOODS, W } from '../engine.js?v=du-f9f84fbb35091479';
 
 const LEGS = 14;
 const STAR = [5, 9, 14];

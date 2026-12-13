@@ -1,8 +1,8 @@
 // The Dino Meadow art studio: colouring pages and the free drawing pad.
 // Fill regions, draw with crayon / marker / rainbow / glitter brushes, press stamps, rub out, sparkle and finish.
-import {colours} from './catalog.js?v=du-7bbe74f0fa9fa500';
-import {dinosaurs,scenes,pageSVG} from './art.js?v=du-7bbe74f0fa9fa500';
-import * as E from './engine.js?v=du-7bbe74f0fa9fa500';
+import {colours} from './catalog.js?v=du-f9f84fbb35091479';
+import {dinosaurs,scenes,pageSVG} from './art.js?v=du-f9f84fbb35091479';
+import * as E from './engine.js?v=du-f9f84fbb35091479';
 
 /* ---------- storage (IndexedDB, this browser only) ---------- */
 let dbPromise;

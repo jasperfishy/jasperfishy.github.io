@@ -461,7 +461,12 @@
     const orig = FX.ambient;
     FX.ambient = function (name, o) {
       const drew = orig.apply(FX, arguments);
-      DUAudio.ambience(name);
+      // A world bed must not outlive the world. Previously the banked call
+      // kept the old recorded loop (waves, rain, wind) alive after the scene
+      // had moved on - the ocean kept playing over every game that followed.
+      // Only start the new bed once the visual world actually took it (a
+      // reduced-motion setting can reject a theme), and stop the old one here.
+      if (drew !== false || name === null || name === undefined) DUAudio.ambience(name);
       return drew;
     };
     FX.ambient.__banked = true;

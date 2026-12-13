@@ -1,11 +1,11 @@
 // App entry: shared progression, scene selection, garage, and navigation.
 
-import { CARS } from "./data-cars.js?v=du-7bbe74f0fa9fa500";
-import { SCENE_LIST } from "./data-scenes.js?v=du-7bbe74f0fa9fa500";
-import { initCustomize } from "./screens/customize.js?v=du-7bbe74f0fa9fa500";
-import { initDrive } from "./screens/drive.js?v=du-7bbe74f0fa9fa500";
-import { initGarage, unlockedCarCount } from "./screens/garage.js?v=du-7bbe74f0fa9fa500";
-import { renderCarSVG } from "./render-car.js?v=du-7bbe74f0fa9fa500";
+import { CARS } from "./data-cars.js?v=du-f9f84fbb35091479";
+import { SCENE_LIST } from "./data-scenes.js?v=du-f9f84fbb35091479";
+import { initCustomize } from "./screens/customize.js?v=du-f9f84fbb35091479";
+import { initDrive } from "./screens/drive.js?v=du-f9f84fbb35091479";
+import { initGarage, unlockedCarCount } from "./screens/garage.js?v=du-f9f84fbb35091479";
+import { renderCarSVG } from "./render-car.js?v=du-f9f84fbb35091479";
 
 const STORAGE_KEY = "dino-car-studio-v1";
 const EMBEDDED = window.self !== window.top;

@@ -2,10 +2,10 @@
 // escalating legs of one big chase: a fern garden, a stony ridge path and a beach. Daddy throws slippery
 // fronds and tall pots, dodges between lanes, escapes on a giant tortoise and a giggling croc, and when he is
 // finally caught there is a full cartoon "gobble, burp, sorry!" cutscene.
-import { drawEnvironment } from '../../../../photoreal-environments.js?v=du-7bbe74f0fa9fa500';
-import { drawPhotoreal, drawProp } from '../../../../photoreal-textures.js?v=du-7bbe74f0fa9fa500';
+import { drawEnvironment } from '../../../../photoreal-environments.js?v=du-f9f84fbb35091479';
+import { drawPhotoreal, drawProp } from '../../../../photoreal-textures.js?v=du-f9f84fbb35091479';
 // Everything is pretend and silly: nobody is ever really hurt, and there is no losing screen.
-import { collect as bookRun, collection } from "../adv-kit.js?v=du-7bbe74f0fa9fa500";
+import { collect as bookRun, collection } from "../adv-kit.js?v=du-f9f84fbb35091479";
 const FX = window.DUFX;
 const W = 800, H = 500, HORIZON = 168;
 // `obs` are low things you hop over, `block` are tall ones you must swerve round — two different lessons.
@@ -45,7 +45,7 @@ export function mountDaddyChase(context) {
   const unlocked = DINOS.slice(0, Math.min(DINOS.length, 3 + Math.floor((level - 1) / 2)));
   const name = context.playerName ? context.playerName : 'you';
   let raf = 0, alive = true;
-  const stop = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fit); };
+  const stop = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fit); if (window.DUFX && DUFX.ambient) DUFX.ambient(null); };
   context.stage.addEventListener('du-leave', stop);
   const obs = new MutationObserver(() => { if (!document.contains(context.stage)) { stop(); obs.disconnect(); } });
   obs.observe(document.body, { childList: true, subtree: true });
