@@ -454,8 +454,13 @@
       }
     }
     if (!src) return;
+    // Carry this page's release stamp onto the bank. The build puts ?v=<release>
+    // on every asset URL so a new release cannot be read out of a stale cache,
+    // and the old replace() dropped the query - which made du-audio.js the one
+    // file a child could still load from before the release, so a sound that was
+    // fixed stayed broken for hours after the release that fixed it.
     const s = doc.createElement('script');
-    s.src = src.replace(/du-fx\.js.*/, 'du-audio.js');
+    s.src = src.replace(/du-fx\.js.*/, 'du-audio.js') + ((src.match(/\?[^#]*/) || [''])[0]);
     s.async = true;
     (doc.head || doc.documentElement).appendChild(s);
   })();

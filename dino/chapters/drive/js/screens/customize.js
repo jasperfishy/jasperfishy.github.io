@@ -1,8 +1,8 @@
 // screens/customize.js — Car customization screen logic.
 
-import { PAINTS, STICKERS, CARS } from "../data-cars.js?v=du-f9f84fbb35091479";
-import { renderCarSVG } from "../render-car.js?v=du-f9f84fbb35091479";
-import { isCarUnlocked } from "./garage.js?v=du-f9f84fbb35091479";
+import { PAINTS, STICKERS, CARS } from "../data-cars.js?v=du-323876571537a55d";
+import { renderCarSVG } from "../render-car.js?v=du-323876571537a55d";
+import { isCarUnlocked } from "./garage.js?v=du-323876571537a55d";
 
 const FX = () => window.DUFX;
 const fx = (name) => { try { const f = FX(); f && f.sfx && f.sfx[name] && f.sfx[name](); } catch (e) { /* sound is optional */ } };

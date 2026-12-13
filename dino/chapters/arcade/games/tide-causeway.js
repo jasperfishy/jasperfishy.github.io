@@ -1,8 +1,8 @@
-import { addMaterialLayer } from '../../../photoreal-environments.js?v=du-f9f84fbb35091479';
+import { addMaterialLayer } from '../../../photoreal-environments.js?v=du-323876571537a55d';
 // Tide Causeway — the road the sea takes twice a day.
 // Ribbed stones, one rising tide, and a hatchling a long hop behind you.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-f9f84fbb35091479';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-323876571537a55d';
 
 const LOW = 398, NEAR_TOP = 348, OUTER_TOP = 372, BEACH_TOP = 288, ASHORE_TOP = 280;
 const BEACH_X = 104, ASHORE_X = 898, REACH_MIN = 34, REACH_MAX = 190, SHORE_REACH = 140;

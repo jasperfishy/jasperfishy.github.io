@@ -2,7 +2,7 @@
 // A finite sprint: reach the nesting grounds before the light fails, leaping
 // logs, ducking branches and gathering shed feathers for a tailwind.
 
-import { canvasTex, grain, rng, clamp, W } from '../engine.js?v=du-f9f84fbb35091479';
+import { canvasTex, grain, rng, clamp, W } from '../engine.js?v=du-323876571537a55d';
 
 const GROUND = 430;
 const TARGET = 9600;

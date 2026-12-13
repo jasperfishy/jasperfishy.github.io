@@ -395,7 +395,11 @@
   DUAudio.setLevel = function (kind, v) {
     if (!(kind in DUAudio.levels)) return;
     DUAudio.levels[kind] = Math.max(0, Math.min(1.5, Number(v) || 0));
-    const bus = DUAudio.bus(kind === 'music' ? 'music' : kind === 'ambience' ? 'ambience' : 'sfx');
+    // The buses are read, never built: DUAudio.bus() makes a context on demand, and a page that
+    // has not made a sound yet can be handed a settings message before the first tap. Creating an
+    // AudioContext to move a gain that does not exist yet is how a perfectly quiet page ends up
+    // logging an autoplay warning. The stored level is applied when the buses are first built.
+    const bus = kind === 'music' ? musicBus : kind === 'ambience' ? ambBus : sfxBus;
     if (!bus || !ac) return;
     try { bus.gain.linearRampToValueAtTime(DUAudio.levels[kind], ac.currentTime + 0.25); }
     catch (e) { bus.gain.value = DUAudio.levels[kind]; }

@@ -1,8 +1,8 @@
 // Dinosaur Universe — hub shell.
 // Shared state: child name and parent preferences. Chapters receive them via postMessage.
-import { chapters, activities } from './chapters.js?v=du-f9f84fbb35091479';
-import { heroScene, chapterArt } from './hub-art.js?v=du-f9f84fbb35091479';
-import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-f9f84fbb35091479';
+import { chapters, activities } from './chapters.js?v=du-323876571537a55d';
+import { heroScene, chapterArt } from './hub-art.js?v=du-323876571537a55d';
+import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-323876571537a55d';
 
 const FX = window.DUFX;
 const hub = document.querySelector('#hub');
@@ -26,8 +26,16 @@ function readJson(key) {
 }
 const savedSettings = readJson('du-parent-settings');
 const previousAdventureSettings = readJson('dinosaur-universe-player-v1');
+// The world beds are 30-second loops of gusting noise, and at the effects level they read as
+// surf standing on top of every game. The bank already accepted an ambience level and every
+// chapter already listened for one; nothing on this page could set it or send it, so the only
+// way a grown-up could quiet the wash was to mute the whole universe. Default is the level
+// under the game rather than beside it.
+const AMB_LEVELS = { full: 0.85, soft: 0.45, off: 0 };
+function pickAmbience(value) { return Object.prototype.hasOwnProperty.call(AMB_LEVELS, value) ? value : 'soft'; }
 const settings = {
   sound: true,
+  ambience: savedSettings.ambience ? pickAmbience(savedSettings.ambience) : pickAmbience(previousAdventureSettings.ambience),
   difficulty: savedSettings.difficulty || previousAdventureSettings.difficulty || 'curious',
   speech: typeof savedSettings.speech === 'boolean' ? savedSettings.speech : Boolean(previousAdventureSettings.speech),
   calmCelebrations: typeof savedSettings.calmCelebrations === 'boolean' ? savedSettings.calmCelebrations : Boolean(previousAdventureSettings.calmCelebrations),
@@ -36,6 +44,10 @@ try { settings.sound = JSON.parse(localStorage.getItem('du-sound') ?? JSON.strin
 let name = '';
 try { name = normalizeName(localStorage.getItem('du-name') || ''); } catch {}
 FX.configure({ sound: settings.sound, calm: settings.calmCelebrations });
+function applyAmbience() {
+  if (window.DUAudio && DUAudio.setLevel) DUAudio.setLevel('ambience', AMB_LEVELS[settings.ambience]);
+}
+applyAmbience();
 
 function toast(text) {
   toastEl.textContent = text;
@@ -45,12 +57,13 @@ function toast(text) {
 }
 function saveSettings() {
   try { localStorage.setItem('du-sound', JSON.stringify(settings.sound)); } catch {}
-  try { localStorage.setItem('du-parent-settings', JSON.stringify({ sound: settings.sound, difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations })); } catch {}
+  try { localStorage.setItem('du-parent-settings', JSON.stringify({ sound: settings.sound, ambience: settings.ambience, difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations })); } catch {}
   const soundButton = document.querySelector('#soundBtn');
   window.DUICONS.set(soundButton, settings.sound ? 'sound' : 'sound-off', {
     size: 20, label: settings.sound ? 'Turn sound off' : 'Turn sound on'
   });
   FX.configure({ sound: settings.sound, calm: settings.calmCelebrations });
+  applyAmbience();
   if (!settings.sound) stopRexRoar();
   broadcast();
 }
@@ -61,7 +74,7 @@ function toggleSound() {
 }
 function broadcast() {
   if (frame && frame.contentWindow) {
-    frame.contentWindow.postMessage({ type: 'du-settings', name, sound: settings.sound, difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations }, location.origin);
+    frame.contentWindow.postMessage({ type: 'du-settings', name, sound: settings.sound, ambienceLevel: AMB_LEVELS[settings.ambience], difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations }, location.origin);
   }
 }
 
@@ -176,9 +189,16 @@ function parentsDialog() {
           </select>
         </label>
         <label class="row"><input type="checkbox" id="set-sound" ${settings.sound ? 'checked' : ''}> Sound effects</label>
+        <label class="setting-field" for="set-ambience">Background sounds
+          <select id="set-ambience">
+            <option value="full" ${settings.ambience === 'full' ? 'selected' : ''}>Full — wind and waves as loud as everything else</option>
+            <option value="soft" ${settings.ambience === 'soft' ? 'selected' : ''}>Soft — sitting behind the game</option>
+            <option value="off" ${settings.ambience === 'off' ? 'selected' : ''}>Off — no wind or waves, taps and wins stay</option>
+          </select>
+        </label>
         <label class="row"><input type="checkbox" id="set-speech" ${settings.speech ? 'checked' : ''}> Speak gentle instructions</label>
         <label class="row"><input type="checkbox" id="set-calm" ${settings.calmCelebrations ? 'checked' : ''}> Use calmer celebrations</label>
-        <p class="subtle">Name, sound and calmer celebrations are shared across the whole universe. Challenge and speech apply to the original activities; the full worlds keep their own game settings.</p>
+        <p class="subtle">Name, sound, background sound and calmer celebrations are shared across the whole universe. Challenge and speech apply to the original activities; the full worlds keep their own game settings.</p>
         <p class="setting-error" id="parent-settings-error" role="status"></p>
         <div class="toolbar">
           <button class="pill primary" type="submit">Save settings</button>
@@ -196,6 +216,7 @@ function parentsDialog() {
     }
     name = nextName;
     settings.difficulty = document.querySelector('#set-difficulty').value;
+    settings.ambience = pickAmbience(document.querySelector('#set-ambience').value);
     settings.sound = document.querySelector('#set-sound').checked;
     settings.speech = document.querySelector('#set-speech').checked;
     settings.calmCelebrations = document.querySelector('#set-calm').checked;
@@ -658,6 +679,7 @@ document.querySelector('#soundBtn').onclick = toggleSound;
 document.addEventListener('du-togglesound', () => toggleSound());
 document.querySelector('#journeyBtn').onclick = journeyDialog;
 document.querySelector('#parentsBtn').onclick = parentsDialog;
+document.querySelector('#stageParentsBtn').onclick = parentsDialog;
 document.querySelector('#backBtn').onclick = closeChapter;
 window.DUICONS.set(document.querySelector('#soundBtn'), settings.sound ? 'sound' : 'sound-off', { size: 20, label: settings.sound ? 'Turn sound off' : 'Turn sound on' });
 
