@@ -12,7 +12,9 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Deploys must not cancel each other. Cancelling a running Pages deploy records a
+  # failure and leaves the previous release serving, which reads exactly like a fault.
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -25,10 +27,18 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Stage the site without the build input
+        # `public/dino/` is what `npm run build:pages` reads to write `dino/`. Uploading
+        # it as well served a second, un-stamped copy of every game file at /public/dino/
+        # and doubled what Pages has to unpack, so it is left out of the artifact while
+        # staying in the repository as the release record.
+        run: |
+          rsync -a --exclude=.git/ --exclude=public/dino/ ./ _site/
+          echo "artifact: $(find _site -type f | wc -l) files, $(du -sh _site | cut -f1)"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
