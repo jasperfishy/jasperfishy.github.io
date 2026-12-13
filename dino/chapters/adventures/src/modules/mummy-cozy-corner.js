@@ -7,7 +7,7 @@
 // an extra job), the order of the jobs, which settle-down comes first, who stars in the story and
 // which tune is played — plus three hidden gems in each room and a shelf that remembers the
 // cosiest evenings so far.
-import { attachBonus, collect, collection } from "../adv-kit.js?v=du-c435db6d3e5da08d";
+import { attachBonus, collect, collection } from "../adv-kit.js?v=du-7bbe74f0fa9fa500";
 const FX = window.DUFX;
 const W = 800, H = 500;
 const HELPERS = [

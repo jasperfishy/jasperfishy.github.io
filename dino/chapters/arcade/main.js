@@ -1,9 +1,9 @@
-import { CATALOG, byId, LOADERS } from './catalog.js?v=du-c435db6d3e5da08d';
-import { emblemFor } from './emblems.js?v=du-c435db6d3e5da08d';
+import { CATALOG, byId, LOADERS } from './catalog.js?v=du-7bbe74f0fa9fa500';
+import { emblemFor } from './emblems.js?v=du-7bbe74f0fa9fa500';
 import {
   W, metrics, makeScene, ArcadeAudio, readSave, saveStars, shell,
   starsMarkup, bestFor
-} from './engine.js?v=du-c435db6d3e5da08d';
+} from './engine.js?v=du-7bbe74f0fa9fa500';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);

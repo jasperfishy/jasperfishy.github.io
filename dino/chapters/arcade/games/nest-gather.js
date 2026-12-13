@@ -2,7 +2,7 @@
 // Everything weighs something. The nest shows, in its own rim, what it still
 // lacks; the sky keeps its own time and does not negotiate.
 
-import { canvasTex, grain, rng, clamp, lerp, W, MOODS } from '../engine.js?v=du-c435db6d3e5da08d';
+import { canvasTex, grain, rng, clamp, lerp, W, MOODS } from '../engine.js?v=du-7bbe74f0fa9fa500';
 
 const STAR = [10, 18, 27];
 const KINDS = ['twig', 'fern', 'stone'];

@@ -1,10 +1,10 @@
-import {normalizeName,address} from './profile.js?v=du-c435db6d3e5da08d';
-import {types,themes,activities,tokens,colours,shuffle,mazeFor} from './catalog.js?v=du-c435db6d3e5da08d';
-import {dinosaurs,scenes,dinoSVG,pageSVG,heroSVG} from './art.js?v=du-c435db6d3e5da08d';
-import * as E from './engine.js?v=du-c435db6d3e5da08d';
-import {games} from './games.js?v=du-c435db6d3e5da08d';
-import * as Studio from './studio.js?v=du-c435db6d3e5da08d';
-import {artRead,artWrite,artList,artSVG,validPicture} from './studio.js?v=du-c435db6d3e5da08d';
+import {normalizeName,address} from './profile.js?v=du-7bbe74f0fa9fa500';
+import {types,themes,activities,tokens,colours,shuffle,mazeFor} from './catalog.js?v=du-7bbe74f0fa9fa500';
+import {dinosaurs,scenes,dinoSVG,pageSVG,heroSVG} from './art.js?v=du-7bbe74f0fa9fa500';
+import * as E from './engine.js?v=du-7bbe74f0fa9fa500';
+import {games} from './games.js?v=du-7bbe74f0fa9fa500';
+import * as Studio from './studio.js?v=du-7bbe74f0fa9fa500';
+import {artRead,artWrite,artList,artSVG,validPicture} from './studio.js?v=du-7bbe74f0fa9fa500';
 const app=document.querySelector('#app');
 let profile={name:'',asked:false};
 try{const saved=JSON.parse(localStorage.getItem('dm-profile')||'null');if(saved&&normalizeName(saved.name)!==null)profile={name:normalizeName(saved.name),asked:saved.asked===true};}catch{}

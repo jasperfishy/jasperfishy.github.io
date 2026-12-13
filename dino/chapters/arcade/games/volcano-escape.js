@@ -2,7 +2,7 @@
 // The mountain wakes under your feet. Leap shelf to shelf while the lava line
 // climbs behind you. Cracked vents throw a column of steam; old shelves crumble.
 
-import { canvasTex, grain, rng, clamp, approach, W } from '../engine.js?v=du-c435db6d3e5da08d';
+import { canvasTex, grain, rng, clamp, approach, W } from '../engine.js?v=du-7bbe74f0fa9fa500';
 
 const GOAL = 40;
 const START_A = 240;

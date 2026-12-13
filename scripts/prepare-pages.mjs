@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { cp, copyFile, readFile, readdir, writeFile } from "node:fs/promises";
+import { cp, copyFile, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,6 +31,14 @@ async function listFiles(directory) {
     else if (entry.isFile()) files.push(child);
   }
   return files;
+}
+// dino-universe keeps its .git folder inside the app directory, so vite copies the
+// whole history into dist/dino and the walker below would otherwise treat every git
+// object as a game file: they joined the precache lists and shipped as dead URLs.
+// Clear .git from the staged copy before listing (dir repo or worktree gitdir file).
+for (const gitEntry of await readdir(dinoSource, { withFileTypes: true })) {
+  if (gitEntry.name !== ".git") continue;
+  await rm(path.join(dinoSource, gitEntry.name), { recursive: true, force: true });
 }
 const files = (await listFiles(dinoSource)).sort();
 

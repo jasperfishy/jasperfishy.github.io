@@ -1,4 +1,4 @@
-import { drawPhotoreal, drawProp } from "../../../../photoreal-textures.js?v=du-c435db6d3e5da08d";
+import { drawPhotoreal, drawProp } from "../../../../photoreal-textures.js?v=du-7bbe74f0fa9fa500";
 const worldPhotos = new Map();
 const asphalt=new Image();asphalt.src=new URL('../../../../assets/environments/asphalt.webp',import.meta.url).href;
 const roadPatterns=new WeakMap();
@@ -16,8 +16,8 @@ function worldPhoto(id) {
 // world and both play modes. The road is a loop of short segments; each frame the
 // segments in front of the camera are projected to the screen, far to near.
 
-import { SCENES } from "../data-scenes.js?v=du-c435db6d3e5da08d";
-import { drawCarRear } from "../render-car.js?v=du-c435db6d3e5da08d";
+import { SCENES } from "../data-scenes.js?v=du-7bbe74f0fa9fa500";
+import { drawCarRear } from "../render-car.js?v=du-7bbe74f0fa9fa500";
 
 const RACE_LAPS = 3;
 const EXPLORE_GOAL = 20;

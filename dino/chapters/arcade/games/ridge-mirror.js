@@ -1,11 +1,11 @@
-import { addMaterialLayer } from '../../../photoreal-environments.js?v=du-c435db6d3e5da08d';
+import { addMaterialLayer } from '../../../photoreal-environments.js?v=du-7bbe74f0fa9fa500';
 // Ridge Mirror — one bend of dawn light, thrown off wet stone onto the mist.
 // Sun -> hide mirror -> exactly ONE bounce off a wet rock face -> the stragglers.
 // Nothing here is faked: every bounce is the law of reflection against that
 // face's own normal, so a face that leans a little differently lands the flash
 // a long way off, and only a narrow tilt puts the light at a beast's feet.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-c435db6d3e5da08d';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-7bbe74f0fa9fa500';
 
 const PAL = MOODS.dawn;
 const TAU = Math.PI * 2;

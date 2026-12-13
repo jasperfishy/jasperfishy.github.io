@@ -3,8 +3,8 @@
  * every care kind has its own sound and its own little show, a free hint points at the lowest bar, the clinic window
  * shows the weather outside, and a get-well flower garden blooms behind the desk while you work. Wrong tool? The
  * dinosaur kindly says what it really needs. */
-import { PREHISTORIC_CREATURES } from "./dino-discoveries.js?v=du-c435db6d3e5da08d";
-import { createPlay, shuffle, dragPiece, collect, collection } from "../adv-kit.js?v=du-c435db6d3e5da08d";
+import { PREHISTORIC_CREATURES } from "./dino-discoveries.js?v=du-7bbe74f0fa9fa500";
+import { createPlay, shuffle, dragPiece, collect, collection } from "../adv-kit.js?v=du-7bbe74f0fa9fa500";
 
 const PATIENTS = [
   { sp: "trex", color: "green", name: "Rexy", fact: "T. rex had strong legs, tiny arms and a powerful bite." },

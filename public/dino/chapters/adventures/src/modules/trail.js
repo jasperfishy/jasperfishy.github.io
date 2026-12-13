@@ -329,6 +329,7 @@ export function mountTrail(context) {
       b.type = "button"; b.className = "tr-opt";
       b.innerHTML = '<span class="du-display" style="font-size:24px" aria-hidden="true">🔍</span><span style="flex:1">' + escapeText(w.text) + '</span><span class="tr-mag">✨</span>';
       b.setAttribute("aria-label", "A detective clue");
+      quiz.querySelector(".tr-opts").appendChild(b);
       b.addEventListener("click", function () {
         if (w.id !== right) { b.classList.add("tr-wrong"); play.miss(b, "Look back at the footprints you walked on — which fact is true?"); window.setTimeout(function () { b.classList.remove("tr-wrong"); }, 600); return; }
         b.classList.add("tr-right");
