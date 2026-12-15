@@ -1,0 +1,185 @@
+/* Last Nest — premium dark-jungle arcade look. All art is procedural; no image assets. */
+:root {
+  --bg: #0c1420;
+  --panel: #14202e;
+  --panel-edge: #2a3d52;
+  --ink: #e8f0f6;
+  --ink-dim: #9db2c4;
+  --accent: #6fe08f;
+  --accent-deep: #2e8f55;
+  --warn: #ffb35c;
+  --bad: #ff7a6e;
+  --gold: #f3d67a;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: radial-gradient(120% 100% at 50% 0%, #16243a 0%, var(--bg) 60%);
+  color: var(--ink);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  min-height: 100%;
+  -webkit-user-select: none; user-select: none;
+  touch-action: manipulation;
+}
+#wrap {
+  position: relative;
+  max-width: 980px;
+  margin: 12px auto;
+  padding: 0 10px;
+}
+#game {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid #22344a;
+  background: #0a111c;
+  box-shadow: 0 18px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(111,224,143,0.06);
+}
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.hidden { display: none !important; }
+
+/* ===== Screens ===== */
+.screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  text-align: center;
+  background: rgba(8, 14, 22, 0.82);
+  backdrop-filter: blur(3px);
+  border-radius: 14px;
+  z-index: 5;
+  overflow: auto;
+}
+#screen-title h1 {
+  font-size: clamp(34px, 6vw, 58px);
+  margin: 4px 0 0;
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-shadow: 0 0 26px rgba(111,224,143,0.35), 0 2px 0 #123322;
+}
+.tagline { margin: 0; color: var(--gold); font-style: italic; }
+.blurb { max-width: 560px; color: var(--ink-dim); margin: 6px 0; line-height: 1.45; }
+.blurb strong { color: var(--ink); }
+.controls-help {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center;
+  color: var(--ink-dim); font-size: 13px; margin: 4px 0;
+}
+kbd {
+  display: inline-block; padding: 1px 7px; border-radius: 5px;
+  background: #1d2c3d; border: 1px solid #35506c; border-bottom-width: 2px;
+  font-family: inherit; font-size: 12px; color: var(--ink);
+}
+.title-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.btn {
+  font: inherit; font-size: 16px; font-weight: 700;
+  color: var(--ink);
+  background: #1d2c3d;
+  border: 1px solid #35506c;
+  border-radius: 10px;
+  padding: 10px 22px;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+.btn:hover { background: #24374c; }
+.btn:active { transform: translateY(2px); }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn-primary {
+  background: linear-gradient(180deg, #3fae68, var(--accent-deep));
+  border-color: #57c37e;
+  color: #06210f;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.25);
+}
+.btn-primary:hover { background: linear-gradient(180deg, #4cc077, #37a263); }
+.btn-ghost { background: transparent; border-color: #35506c; color: var(--ink-dim); }
+.btn-icon {
+  font: inherit; font-size: 15px; line-height: 1;
+  background: rgba(20, 32, 46, 0.85); color: var(--ink);
+  border: 1px solid #35506c; border-radius: 8px;
+  width: 34px; height: 30px; cursor: pointer;
+}
+.btn-icon[aria-pressed="false"] { color: #6b7f92; text-decoration: line-through; }
+.best-line { color: var(--ink-dim); font-size: 13px; margin-top: 8px; }
+
+/* Panels */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  border-radius: 14px;
+  padding: 22px 26px;
+  max-width: 620px;
+  box-shadow: 0 14px 44px rgba(0,0,0,0.5);
+}
+.panel h2 { margin: 0 0 8px; color: var(--accent); }
+.panel ul { text-align: left; line-height: 1.5; color: var(--ink-dim); padding-left: 20px; }
+.panel li { margin: 7px 0; }
+.panel li strong { color: var(--ink); }
+.wave-panel { border-color: #3a5a44; }
+.wave-kicker { color: var(--warn); letter-spacing: 2px; text-transform: uppercase; font-size: 12px; margin: 0; }
+#wave-name { font-size: 30px; }
+#wave-hint { color: var(--ink-dim); max-width: 460px; }
+
+/* Stats grid on end screens */
+.stats {
+  display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr));
+  gap: 8px; margin: 12px 0; text-align: left;
+}
+.stats .stat {
+  background: #101b28; border: 1px solid #24374c; border-radius: 8px;
+  padding: 8px 12px;
+}
+.stats .stat .k { display: block; font-size: 11px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 1px; }
+.stats .stat .v { font-size: 19px; font-weight: 700; color: var(--ink); }
+.stats .stat .v.gold { color: var(--gold); }
+
+/* ===== HUD ===== */
+#hud {
+  position: absolute; top: 10px; left: 12px; right: 12px;
+  display: flex; justify-content: space-between; align-items: center;
+  pointer-events: none; z-index: 4;
+  font-size: 14px;
+}
+#hud > div { display: flex; gap: 10px; align-items: center; }
+#hud .hud-left span, #hud .hud-right span {
+  background: rgba(12, 20, 32, 0.78);
+  border: 1px solid #24374c;
+  padding: 4px 10px; border-radius: 8px;
+}
+#hud-wave { color: var(--warn); }
+#hud-score { color: var(--gold); font-weight: 700; }
+#hud-eggs { letter-spacing: 2px; }
+#hud-slap { color: #6b7f92; }
+#hud-slap.slap-ready {
+  color: #06210f; background: var(--accent) !important; border-color: #57c37e !important;
+  font-weight: 700; box-shadow: 0 0 12px rgba(111,224,143,0.5);
+}
+#hud .btn-icon { pointer-events: auto; }
+
+/* ===== Touch controls ===== */
+#touch {
+  position: absolute; left: 0; right: 0; bottom: 14px;
+  display: flex; gap: 10px; justify-content: center;
+  z-index: 4;
+}
+.touch-btn {
+  font: inherit; font-size: 18px; font-weight: 700;
+  width: 64px; height: 56px;
+  color: var(--ink);
+  background: rgba(20, 32, 46, 0.72);
+  border: 1px solid #35506c; border-radius: 12px;
+  touch-action: none;
+}
+.touch-wide { width: 92px; }
+.touch-leap { background: rgba(46, 143, 85, 0.75); border-color: #57c37e; }
+.touch-btn:active { background: rgba(111, 224, 143, 0.4); }
+
+@media (max-width: 700px) {
+  #wrap { margin: 6px auto; }
+  .screen { justify-content: flex-start; padding-top: 30px; }
+  .title-art svg { width: 320px; height: auto; }
+}

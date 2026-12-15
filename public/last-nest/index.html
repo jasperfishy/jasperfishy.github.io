@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Last Nest — defend the eggs of the last nest</title>
+<meta name="description" content="A premium dinosaur arcade game. Defend the last nest from meteors, rogue pterosaurs and hungry T-Rexes across five waves. Free forever.">
+<meta name="theme-color" content="#0c1420">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="600" aria-label="Last Nest game. Use arrow keys or A and D to move, space to leap, T to use tail slap."></canvas>
+
+  <!-- ===== TITLE ===== -->
+  <section id="screen-title" class="screen">
+    <div class="title-art" aria-hidden="true">
+      <svg viewBox="0 0 480 200" width="480" height="200" role="img" aria-label="A parent dinosaur guarding a nest of eggs under a meteor sky">
+        <defs>
+          <linearGradient id="tsg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1b2b3f"/><stop offset="1" stop-color="#0c1420"/>
+          </linearGradient>
+          <radialGradient id="tsmoon" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#fdf3d0" stop-opacity="0.95"/><stop offset="0.7" stop-color="#f3ddA0" stop-opacity="0.35"/><stop offset="1" stop-color="#f3dda0" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="480" height="200" rx="14" fill="url(#tsg)"/>
+        <circle cx="392" cy="46" r="40" fill="url(#tsmoon)"/>
+        <circle cx="392" cy="46" r="17" fill="#f7e7b2"/>
+        <g fill="#dfe8f2" opacity="0.8">
+          <circle cx="40" cy="30" r="1.6"/><circle cx="120" cy="18" r="1.2"/><circle cx="210" cy="42" r="1.6"/>
+          <circle cx="300" cy="20" r="1.2"/><circle cx="70" cy="70" r="1.1"/><circle cx="255" cy="70" r="1.4"/>
+        </g>
+        <path d="M96 26 l10 4 -6 9 z" fill="#ffb35c" opacity="0.9"/>
+        <path d="M96 26 l4 13" stroke="#ff8f4a" stroke-width="1.4" opacity="0.6"/>
+        <rect y="158" width="480" height="42" fill="#101d16"/>
+        <ellipse cx="240" cy="162" rx="86" ry="16" fill="#2c2118"/>
+        <ellipse cx="240" cy="158" rx="74" ry="12" fill="#3d2d1e"/>
+        <g>
+          <ellipse cx="216" cy="150" rx="11" ry="14" fill="#f3ead2"/><path d="M210 146 q6 -4 12 0" stroke="#c9b98e" stroke-width="1.5" fill="none"/>
+          <ellipse cx="240" cy="147" rx="11" ry="14" fill="#f7efdb"/><path d="M234 143 q6 -4 12 0" stroke="#c9b98e" stroke-width="1.5" fill="none"/>
+          <ellipse cx="264" cy="150" rx="11" ry="14" fill="#f3ead2"/><path d="M258 146 q6 -4 12 0" stroke="#c9b98e" stroke-width="1.5" fill="none"/>
+        </g>
+        <g fill="#3f7d4e">
+          <path d="M128 158 q2 -18 16 -22 q-2 12 -4 22 z"/>
+          <path d="M352 158 q-2 -18 -16 -22 q2 12 4 22 z"/>
+        </g>
+        <g>
+          <path d="M150 158 q-4 -34 22 -46 q26 -12 44 4 q14 12 10 30 l-4 12 q-2 8 -12 8 l-52 0 q-10 0 -8 -8 z" fill="#59a86b"/>
+          <path d="M226 116 q18 -10 30 4 q6 8 2 16 l-10 4 z" fill="#59a86b"/>
+          <circle cx="252" cy="124" r="3.2" fill="#1c2b22"/>
+          <circle cx="253" cy="123" r="1.1" fill="#fff"/>
+          <path d="M150 158 q-16 -6 -26 4 q10 2 14 8 z" fill="#4a9160"/>
+          <path d="M176 158 l6 -12 6 12 z M196 158 l6 -12 6 12 z" fill="#4a9160"/>
+        </g>
+      </svg>
+    </div>
+    <h1>Last Nest</h1>
+    <p class="tagline">The sky is falling. The nest is not done yet.</p>
+    <p class="blurb">Meteors streak in. Pterosaurs swoop for the eggs. And something big is
+      walking through the treeline. You are the parent. You are the last line.
+      Hatch all <strong>9 eggs</strong> across <strong>5 waves</strong> to win the night.</p>
+    <div class="controls-help">
+      <div><kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd>A</kbd><kbd>D</kbd> — run</div>
+      <div><kbd>space</kbd> — leap</div>
+      <div><kbd>T</kbd> — tail slap (when charged)</div>
+      <div>Touch: drag to run &middot; tap LEAP / SLAP buttons</div>
+    </div>
+    <div class="title-buttons">
+      <button id="btn-play" class="btn btn-primary">Play</button>
+      <button id="btn-howto" class="btn">How to play</button>
+      <button id="btn-sound-title" class="btn btn-ghost" aria-pressed="true">Sound: on</button>
+    </div>
+    <p class="best-line">Best night: <span id="title-best">&mdash;</span> &middot; free forever, no ads, no purchases</p>
+    <div id="howto-panel" class="panel hidden" role="dialog" aria-label="How to play">
+      <h2>How to play</h2>
+      <ul>
+        <li><strong>Guard the eggs.</strong> Nine eggs sit in the nest. Anything that touches an egg cracks it; two cracks and it is lost. Lose all nine and the night ends.</li>
+        <li><strong>Block meteors</strong> by standing under them &mdash; your head takes the hit. Watch for the warning rings on the ground.</li>
+        <li><strong>Stomp pterosaurs</strong> by leaping onto them, or slap them away with <kbd>T</kbd>. Slap charges rebuild by guarding: +1 every 6 seconds, two max.</li>
+        <li><strong>T-Rex</strong> comes in wave 4 and 5. Stomp his head three times &mdash; but mind the shockwave when he lands.</li>
+        <li><strong>Hatch every egg.</strong> Each egg takes two cracks to break; an egg that survives its cracks hatches on its own. Nine hatchlings ends the night. Speed and clean guards earn a higher rank.</li>
+      </ul>
+      <button id="btn-howto-close" class="btn">Got it</button>
+    </div>
+  </section>
+
+  <!-- ===== PAUSE ===== -->
+  <section id="screen-pause" class="screen hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <p>The sky can wait a moment.</p>
+      <div class="title-buttons">
+        <button id="btn-resume" class="btn btn-primary">Resume</button>
+        <button id="btn-restart-pause" class="btn">Restart night</button>
+        <button id="btn-quit-pause" class="btn btn-ghost">Quit to title</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== WAVE INTRO ===== -->
+  <section id="screen-wave" class="screen hidden">
+    <div class="panel wave-panel">
+      <p class="wave-kicker" id="wave-kicker">Wave 1 of 5</p>
+      <h2 id="wave-name">First Rain</h2>
+      <p id="wave-hint">Meteors are falling. Stand under them and let your head take the hit.</p>
+      <button id="btn-wave-go" class="btn btn-primary">Begin</button>
+    </div>
+  </section>
+
+  <!-- ===== GAME OVER ===== -->
+  <section id="screen-over" class="screen hidden">
+    <div class="panel">
+      <h2 id="over-title">The nest went dark</h2>
+      <p id="over-sub">Every egg is gone. The night won this time.</p>
+      <div class="stats" id="over-stats"></div>
+      <div class="title-buttons">
+        <button id="btn-retry" class="btn btn-primary">Try again</button>
+        <button id="btn-quit-over" class="btn btn-ghost">Title</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VICTORY ===== -->
+  <section id="screen-win" class="screen hidden">
+    <div class="panel">
+      <h2 id="win-title">Dawn breaks &mdash; the nest survives</h2>
+      <p id="win-sub">Nine hatchlings, one very tired parent.</p>
+      <div class="stats" id="win-stats"></div>
+      <div class="title-buttons">
+        <button id="btn-again" class="btn btn-primary">Play again</button>
+        <button id="btn-quit-win" class="btn btn-ghost">Title</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== HUD ===== -->
+  <div id="hud" class="hidden" aria-hidden="true">
+    <div class="hud-left">
+      <span id="hud-wave">Wave 1/5</span>
+      <span id="hud-eggs"></span>
+      <span id="hud-hatched">Hatched 0/9</span>
+    </div>
+    <div class="hud-right">
+      <span id="hud-score">0</span>
+      <span id="hud-slap" class="slap-off" title="Tail slap charge">SLAP</span>
+      <button id="btn-pause" class="btn-icon" aria-label="Pause">&Ⅱ;</button>
+      <button id="btn-sound" class="btn-icon" aria-pressed="true" aria-label="Sound">&#9834;</button>
+    </div>
+  </div>
+
+  <!-- ===== TOUCH CONTROLS ===== -->
+  <div id="touch" class="hidden" aria-hidden="true">
+    <button id="t-left" class="touch-btn" aria-label="Move left">&#9664;</button>
+    <button id="t-right" class="touch-btn" aria-label="Move right">&#9654;</button>
+    <button id="t-slap" class="touch-btn touch-wide" aria-label="Tail slap">SLAP</button>
+    <button id="t-leap" class="touch-btn touch-wide touch-leap" aria-label="Leap">LEAP</button>
+  </div>
+
+  <div id="announcer" role="status" aria-live="polite" class="visually-hidden"></div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

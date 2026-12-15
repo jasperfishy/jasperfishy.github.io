@@ -1,10 +1,10 @@
-import { overlayPhotorealMaterial } from '../../../photoreal-textures.js?v=du-323876571537a55d';
+import { overlayPhotorealMaterial } from '../../../photoreal-textures.js?v=du-cac419e11f926281';
 // Mud Wall — a storm slope and one trowel of work.
 // The lahar is a real flow: it only ever goes down, it splits when the drops are
 // equal, it cuts where it runs and pools where it is dammed. You cannot wall a
 // mountain, so you choose the two or three decisions that matter.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-323876571537a55d';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-cac419e11f926281';
 
 const STAR = [6, 11, 17];
 

@@ -571,7 +571,7 @@
    * picture that is still decoding leaves the ground bare for a frame rather
    * than put a drawing back. */
   let drawProp = null;
-  import('../../../photoreal-textures.js?v=du-323876571537a55d').then((m) => { drawProp = m.drawProp; }).catch(() => {});
+  import('../../../photoreal-textures.js?v=du-cac419e11f926281').then((m) => { drawProp = m.drawProp; }).catch(() => {});
   const thing = (ctx, name, x, y, size, glow) => {
     if (glow) { ctx.shadowColor = 'rgba(255,230,120,.9)'; ctx.shadowBlur = 14; }
     window.DUFX.objects.draw(ctx, name, x, y, size);

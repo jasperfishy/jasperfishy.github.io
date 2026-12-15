@@ -1,6 +1,6 @@
 // Dino Meadow play engine: layered scenery, wandering friends, streaks, star ratings and the growing meadow.
 // Every game in games.js receives a context `g` from beginRound() and talks to the child through it.
-import {shuffle} from './catalog.js?v=du-323876571537a55d';
+import {shuffle} from './catalog.js?v=du-cac419e11f926281';
 
 const D=()=>window.DUFX||{};
 const safe=fn=>{try{return fn();}catch{}};

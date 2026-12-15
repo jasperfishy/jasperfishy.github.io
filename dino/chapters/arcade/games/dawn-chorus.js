@@ -3,7 +3,7 @@
 // in six and the wind bends in four. Tap a creature as its ring closes and its
 // voice stays in the air for good; come in late and the whole valley flinches.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-323876571537a55d';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-cac419e11f926281';
 
 const STAR = [10, 18, 27];
 const SERIF = "'Iowan Old Style','Palatino Linotype',Georgia,serif";

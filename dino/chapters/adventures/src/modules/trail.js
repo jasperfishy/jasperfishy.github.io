@@ -14,7 +14,7 @@ import {
   collect,
   collection,
   escapeText
-} from "../adv-kit.js?v=du-323876571537a55d";
+} from "../adv-kit.js?v=du-cac419e11f926281";
 
 const MAKERS = [
   { sp: "trex", color: "green", name: "Tyrannosaurus", print: "toes", size: 64, fact: "Three big toes, just like a giant bird!" },

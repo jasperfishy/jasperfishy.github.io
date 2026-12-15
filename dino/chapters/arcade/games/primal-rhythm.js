@@ -3,7 +3,7 @@
 // as it crosses its drum and the herd answers, note by note, until the valley
 // is drumming with you.
 
-import { canvasTex, grain, clamp, W } from '../engine.js?v=du-323876571537a55d';
+import { canvasTex, grain, clamp, W } from '../engine.js?v=du-cac419e11f926281';
 
 const BPM = 112;
 const BEAT = 60 / BPM;

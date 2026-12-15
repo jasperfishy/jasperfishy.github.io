@@ -1,8 +1,8 @@
 // Dinosaur Universe — hub shell.
 // Shared state: child name and parent preferences. Chapters receive them via postMessage.
-import { chapters, activities } from './chapters.js?v=du-323876571537a55d';
-import { heroScene, chapterArt } from './hub-art.js?v=du-323876571537a55d';
-import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-323876571537a55d';
+import { chapters, activities } from './chapters.js?v=du-cac419e11f926281';
+import { heroScene, chapterArt } from './hub-art.js?v=du-cac419e11f926281';
+import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-cac419e11f926281';
 
 const FX = window.DUFX;
 const hub = document.querySelector('#hub');

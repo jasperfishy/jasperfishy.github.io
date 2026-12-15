@@ -1,9 +1,9 @@
-import { addEnvironment } from '../../photoreal-environments.js?v=du-323876571537a55d';
+import { addEnvironment } from '../../photoreal-environments.js?v=du-cac419e11f926281';
 // Prehistoric Sky Mail — a pterosaur courier flight.
 // Phaser 3.80, procedural illustration, synthesized score, three routes.
 
-import { makeAtlas, PALETTES } from './atlas.js?v=du-323876571537a55d';
-import { SkyAudio } from './audio.js?v=du-323876571537a55d';
+import { makeAtlas, PALETTES } from './atlas.js?v=du-cac419e11f926281';
+import { SkyAudio } from './audio.js?v=du-cac419e11f926281';
 
 const W = 960;
 
