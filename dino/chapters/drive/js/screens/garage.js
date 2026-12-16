@@ -1,5 +1,5 @@
-import { CARS } from "../data-cars.js?v=du-f0afaf4cfbc58578";
-import { renderCarSVG } from "../render-car.js?v=du-f0afaf4cfbc58578";
+import { CARS } from "../data-cars.js?v=du-42d4fd1e380e05a8";
+import { renderCarSVG } from "../render-car.js?v=du-42d4fd1e380e05a8";
 
 export function carUnlockCost(index) {
   return index === 0 ? 0 : index * 3;

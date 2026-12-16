@@ -20,6 +20,22 @@ and the origin checks in `hub.js` and `D:/RaptorValley/HubBridge.gd` aligned.
 Upload new Web exports with `D:/RaptorValley/deploy/Publish-WebExport.ps1`;
 do not copy the `.pck` file into this Pages repository.
 
+Two rulesets in the `jasperfish.com` zone (`b78fc767e9fcc3dab3dea1d5138ea319`)
+hold that domain up, and neither is visible from any repository:
+
+- Cache rule `Raptor Valley web export cache`
+  (ruleset `1131e69490274b028b4b4a2fedbf3855`) caches every `/index.*` asset
+  except `index.html` for 30 days at the edge and 24 hours in the browser,
+  because R2 uploads carry no `Cache-Control` of their own. The publish script
+  purges those URLs after each upload, so a new export still reaches players.
+- Single redirect `raptor-valley-root-to-index` (ruleset
+  `4d7237b8c42f42cca0b6d1489016ce68`) sends the bare subdomain to
+  `/index.html`. R2 resolves URL paths to object keys and has no index
+  document, so without it `https://raptor-valley.jasperfish.com/` answers 404.
+
+Inspect them with `cf rulesets account-rulesets list -z <zone-id>` and
+`cf rulesets account-rulesets get <ruleset-id> -z <zone-id>`.
+
 ## Running the tests
 
 `node tests/run-all.cjs --list` prints the inventory: 30 test files, which four are the

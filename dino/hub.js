@@ -1,8 +1,8 @@
 // Dinosaur Universe — hub shell.
 // Shared state: child name and parent preferences. Chapters receive them via postMessage.
-import { chapters, activities } from './chapters.js?v=du-f0afaf4cfbc58578';
-import { heroScene, chapterArt } from './hub-art.js?v=du-f0afaf4cfbc58578';
-import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-f0afaf4cfbc58578';
+import { chapters, activities } from './chapters.js?v=du-42d4fd1e380e05a8';
+import { heroScene, chapterArt } from './hub-art.js?v=du-42d4fd1e380e05a8';
+import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-42d4fd1e380e05a8';
 
 const FX = window.DUFX;
 const hub = document.querySelector('#hub');
@@ -76,7 +76,15 @@ function toggleSound() {
 }
 function broadcast() {
   if (frame && frame.contentWindow) {
-    frame.contentWindow.postMessage({ type: 'du-settings', name, sound: settings.sound, ambienceLevel: AMB_LEVELS[settings.ambience], difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations }, frame._origin || location.origin);
+    try {
+      frame.contentWindow.postMessage({ type: 'du-settings', name, sound: settings.sound, ambienceLevel: AMB_LEVELS[settings.ambience], difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations }, frame._origin || location.origin);
+    } catch {
+      // Right after `frame.src` a cross-origin child still holds its previous
+      // document, so no target origin can match it yet and the send throws. The
+      // child's own du-ready message re-broadcasts, so nothing is lost by
+      // letting this one fail here instead of taking the rest of the handoff
+      // down with it.
+    }
   }
 }
 

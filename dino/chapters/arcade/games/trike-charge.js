@@ -2,7 +2,7 @@
 // Build force behind the frill, then release it all in one horn-first dash.
 // Raiders come down three trails; the herd is behind you and nowhere to retreat.
 
-import { canvasTex, grain, rng, clamp, W } from '../engine.js?v=du-f0afaf4cfbc58578';
+import { canvasTex, grain, rng, clamp, W } from '../engine.js?v=du-42d4fd1e380e05a8';
 
 const GROUND = 470;
 const HOME = 296;

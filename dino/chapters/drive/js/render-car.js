@@ -1,9 +1,9 @@
-import { drawPhotoreal } from "../../../photoreal-textures.js?v=du-f0afaf4cfbc58578";
-import { vehicleSVG, drawVehicle } from "../../../photoreal-vehicles.js?v=du-f0afaf4cfbc58578";
+import { drawPhotoreal } from "../../../photoreal-textures.js?v=du-42d4fd1e380e05a8";
+import { vehicleSVG, drawVehicle } from "../../../photoreal-vehicles.js?v=du-42d4fd1e380e05a8";
 // render/car.js — Draws the player's car from its config.
 // config = { body, paint, name, stickers: ["⭐", ...] }
 
-import { BODIES } from "./data-cars.js?v=du-f0afaf4cfbc58578";
+import { BODIES } from "./data-cars.js?v=du-42d4fd1e380e05a8";
 
 let svgUid = 0;
 
