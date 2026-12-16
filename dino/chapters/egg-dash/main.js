@@ -1,9 +1,9 @@
-import { addEnvironment } from '../../photoreal-environments.js?v=du-325dfc8762d34639';
+import { addEnvironment } from '../../photoreal-environments.js?v=du-f0afaf4cfbc58578';
 /* Dinosaur Universe — Dino Egg Dash (original Phaser chapter).
  * A baby T-rex hops over rocks and catches sparkly eggs. Ages 3–8.
  * All art is drawn on canvas at boot (no copied assets). */
-import { chapters } from "../../chapters.js?v=du-325dfc8762d34639";
-import { applyPhotorealTexture } from "../../photoreal-textures.js?v=du-325dfc8762d34639";
+import { chapters } from "../../chapters.js?v=du-f0afaf4cfbc58578";
+import { applyPhotorealTexture } from "../../photoreal-textures.js?v=du-f0afaf4cfbc58578";
 
 const W = 960, H = 540;
 const STORE_KEY = "dino-egg-dash-v1";

@@ -1,8 +1,8 @@
 // Dinosaur Universe — hub shell.
 // Shared state: child name and parent preferences. Chapters receive them via postMessage.
-import { chapters, activities } from './chapters.js?v=du-325dfc8762d34639';
-import { heroScene, chapterArt } from './hub-art.js?v=du-325dfc8762d34639';
-import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-325dfc8762d34639';
+import { chapters, activities } from './chapters.js?v=du-f0afaf4cfbc58578';
+import { heroScene, chapterArt } from './hub-art.js?v=du-f0afaf4cfbc58578';
+import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-f0afaf4cfbc58578';
 
 const FX = window.DUFX;
 const hub = document.querySelector('#hub');
@@ -76,13 +76,13 @@ function toggleSound() {
 }
 function broadcast() {
   if (frame && frame.contentWindow) {
-    frame.contentWindow.postMessage({ type: 'du-settings', name, sound: settings.sound, ambienceLevel: AMB_LEVELS[settings.ambience], difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations }, location.origin);
+    frame.contentWindow.postMessage({ type: 'du-settings', name, sound: settings.sound, ambienceLevel: AMB_LEVELS[settings.ambience], difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations }, frame._origin || location.origin);
   }
 }
 
 // Re-broadcast when a chapter finishes loading (its listener may miss the first send).
 window.addEventListener('message', (e) => {
-  if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
+  if (e.origin !== (frame._origin || location.origin) || e.source !== frame.contentWindow || !e.data) return;
   if (e.data.type === 'du-ready') { broadcast(); frameReady(); }
   if (e.data.type === 'du-back') closeChapter();
   // A chapter keeps its own store and writes the shared ledger from inside the
@@ -656,6 +656,7 @@ function openChapter(c, e) {
     stage._chapter = c;
     renderStageStory(c);
     frame.title = c.title;
+    frame._origin = new URL(c.url, location.href).origin;
     frame.src = c.url;
     clearTimeout(frame._guard);
     frame._guard = setTimeout(frameReady, 3500);   // never leave a child staring at a blank frame

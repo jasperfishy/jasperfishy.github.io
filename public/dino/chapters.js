@@ -88,6 +88,14 @@ export const chapters = [
     storagePrefix: 'du-arcade-v1',
   },
   {
+    id: 'raptor-valley',
+    title: 'Raptor Valley',
+    subtitle: '3D raptor survival · hunting and blood effects · older players',
+    icon: '🦖',
+    url: 'https://raptor-valley.jasperfish.com/index.html',
+    storagePrefix: 'raptor-valley-v1',
+  },
+  {
     id: 'last-nest',
     title: 'Last Nest',
     subtitle: 'Five waves · defend the last nest until dawn',

@@ -1,9 +1,9 @@
-import { overlayPhotorealMaterial } from '../../../photoreal-textures.js?v=du-325dfc8762d34639';
+import { overlayPhotorealMaterial } from '../../../photoreal-textures.js?v=du-f0afaf4cfbc58578';
 // Fossil Brush — sixty million years, one afternoon.
 // A trench in a canyon wash. Sand is a real field of depth you lift grain by
 // grain; the bone under it dries out, and a hurried hand on dry bone cracks it.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-325dfc8762d34639';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-f0afaf4cfbc58578';
 
 const TAU = Math.PI * 2;
 const PAL = MOODS.canyon;

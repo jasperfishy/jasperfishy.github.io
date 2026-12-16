@@ -12,6 +12,14 @@ the `jasperfishy/jasperfishy.github.io` repo (`main` branch). That repo keeps:
   legacy `games/` folder (old links that its root `public/sw.js` still serves).
 - `dino/`: the published, release-stamped copy built from `public/dino/`.
 
+Raptor Valley is the online-only Godot world linked from `chapters.js`. Its
+Web export is served from the Cloudflare R2 custom domain
+`https://raptor-valley.jasperfish.com/`, because its current `index.pck` is
+about 190 MB and cannot be committed as a regular Git file. Keep the R2 host
+and the origin checks in `hub.js` and `D:/RaptorValley/HubBridge.gd` aligned.
+Upload new Web exports with `D:/RaptorValley/deploy/Publish-WebExport.ps1`;
+do not copy the `.pck` file into this Pages repository.
+
 ## Running the tests
 
 `node tests/run-all.cjs --list` prints the inventory: 30 test files, which four are the

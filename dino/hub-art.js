@@ -94,6 +94,14 @@ export function chapterArt(id) {
       <span class="ca-arc-notes"><i style="--i:0;--d:0s"></i><i style="--i:1;--d:-.7s"></i><i style="--i:2;--d:-1.4s"></i><i style="--i:3;--d:-2.1s"></i></span>
       <span class="ca-arc-stage"><b style="--i:0"><s></s></b><b style="--i:1"><s></s></b><b style="--i:2"><s></s></b><b style="--i:3"><s></s></b></span>
     </div>`;
+  if (id === 'raptor-valley') return `
+    <div class="ca ca-raptor-valley">
+      <svg class="ca-rv-ridge" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 92 L38 48 63 73 106 24 143 69 177 37 221 83 257 44 300 88 300 120 0 120Z" fill="rgba(40,67,52,.74)"/>
+        <path d="M0 105 L52 75 91 96 144 62 196 99 242 72 300 103 300 120 0 120Z" fill="rgba(24,44,37,.88)"/>
+      </svg>
+      <span class="ca-rv-raptor">${D('raptor', { state: 'run', color: 'green' })}</span>
+    </div>`;
   if (id === 'last-nest') return `
     <div class="ca ca-nest">
       <img class="ca-nest-meteor" src="assets/objects/meteorite.webp" alt="" aria-hidden="true">

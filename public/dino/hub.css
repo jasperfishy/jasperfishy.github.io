@@ -334,6 +334,11 @@ body[data-tod="night"] .module-group h3 { color: #a8e3d2; }
 @keyframes ca-arc-fall { 0% { transform: translateY(-16px) scale(.8); opacity: 0; } 14% { opacity: 1; } 76% { transform: translateY(76px) scale(1); opacity: 1; } 94%, 100% { transform: translateY(92px) scale(1.12); opacity: 0; } }
 @keyframes ca-arc-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03, .975); } }
 
+/* Raptor Valley — a separate 3D world on its own game host. */
+.ca-raptor-valley { background: url("assets/environments/mountain.webp") center 56% / cover; }
+.ca-rv-ridge { position: absolute; left: 0; bottom: 0; width: 100%; height: 82%; }
+.ca-rv-raptor { position: absolute; left: 37%; bottom: 9px; width: 84px; filter: drop-shadow(0 4px 5px rgba(0,0,0,.45)); animation: ca-bounce 2.2s ease-in-out infinite; }
+
 /* ===================== STORY RIBBON ===================== */
 .story-ribbon {
   display: grid; grid-template-columns: 26px 1fr; gap: 16px; align-items: start;
