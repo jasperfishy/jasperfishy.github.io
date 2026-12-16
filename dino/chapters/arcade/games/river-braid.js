@@ -1,9 +1,9 @@
-import { addMaterialLayer } from '../../../photoreal-environments.js?v=du-cac419e11f926281';
+import { addMaterialLayer } from '../../../photoreal-environments.js?v=du-325dfc8762d34639';
 // River Braid — the braided jungle river.
 // A hatchling goes downstream and may only spend breath where the water spends
 // it for them: the dark deep threads, and the lee of anything that drifts.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-cac419e11f926281';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-325dfc8762d34639';
 
 const STAR = [9, 16, 25];
 const BENDS = 25;

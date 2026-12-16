@@ -3,7 +3,7 @@
 // you must aim, and there are always more approaches than beam. Cup the flame
 // and it gathers — while the dark walks closer.
 
-import { canvasTex, grain, rng, clamp, lerp, MOODS, W } from '../engine.js?v=du-cac419e11f926281';
+import { canvasTex, grain, rng, clamp, lerp, MOODS, W } from '../engine.js?v=du-325dfc8762d34639';
 
 const STAR = [6, 11, 17];
 const GOAL = 17;

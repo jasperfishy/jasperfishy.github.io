@@ -94,6 +94,11 @@ export function chapterArt(id) {
       <span class="ca-arc-notes"><i style="--i:0;--d:0s"></i><i style="--i:1;--d:-.7s"></i><i style="--i:2;--d:-1.4s"></i><i style="--i:3;--d:-2.1s"></i></span>
       <span class="ca-arc-stage"><b style="--i:0"><s></s></b><b style="--i:1"><s></s></b><b style="--i:2"><s></s></b><b style="--i:3"><s></s></b></span>
     </div>`;
+  if (id === 'last-nest') return `
+    <div class="ca ca-nest">
+      <img class="ca-nest-meteor" src="assets/objects/meteorite.webp" alt="" aria-hidden="true">
+      <img class="ca-nest-eggs" src="assets/objects/egg-clutch.webp" alt="" aria-hidden="true">
+    </div>`;
   return `
     <div class="ca ca-drive">
       <i class="ca-cloud" style="top:10%;--w:70px;--t:22s"></i><i class="ca-cloud" style="top:26%;--w:46px;--t:34s;--o:-12s"></i>

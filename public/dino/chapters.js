@@ -87,6 +87,14 @@ export const chapters = [
     url: 'chapters/arcade/index.html',
     storagePrefix: 'du-arcade-v1',
   },
+  {
+    id: 'last-nest',
+    title: 'Last Nest',
+    subtitle: 'Five waves · defend the last nest until dawn',
+    icon: '🥚',
+    url: 'chapters/last-nest/index.html',
+    storagePrefix: 'lastnest.',
+  },
 ];
 
 // Original quick-play activities use the same hub shell and launch directly

@@ -1,6 +1,8 @@
 /* Last Nest service worker — precache everything, cache-first with
-   network fallback so the game plays fully offline after first load. */
-const CACHE = 'last-nest-v1';
+   network fallback so the game plays fully offline after first load.
+   Only used when the page is opened directly; inside Dinosaur Universe the
+   hub's own worker serves this folder. */
+const CACHE = 'last-nest-chapter-v1';
 const ASSETS = [
   '.',
   'index.html',
@@ -22,8 +24,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
+    // Only this game's own older caches: the hub and the site keep theirs.
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith('last-nest-chapter-') && k !== CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

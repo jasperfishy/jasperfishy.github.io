@@ -14,14 +14,5 @@
     "icon": "/dino/icon-192.png",
     "category": "Made to explore",
     "folder": "dino"
-  },
-  {
-    "id": "last-nest",
-    "name": "Last Nest",
-    "description": "Defend the last nest from meteors, pterosaurs and T-Rexes. A premium dinosaur arcade game. Free forever.",
-    "url": "/last-nest/",
-    "icon": "/last-nest/assets/icon-192.png",
-    "category": "Made to explore",
-    "folder": "last-nest"
   }
 ]

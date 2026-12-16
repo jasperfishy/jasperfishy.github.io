@@ -39,6 +39,7 @@
     return s;
   }
   const save = loadSave();
+  const inHub = window.self !== window.top;
 
   // ---- DOM refs -----------------------------------------------------------
   const $ = (id) => document.getElementById(id);
@@ -69,12 +70,25 @@
       if (b.id === 'btn-sound-title') b.textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
     }
   }
-  function toggleSound() {
-    soundOn = !soundOn;
+  function setSound(on) {
+    soundOn = on;
     A.setEnabled(soundOn);
     writeSave({ sound: soundOn });
     syncSoundButtons();
+  }
+  function toggleSound() {
+    setSound(!soundOn);
     if (soundOn) { A.unlock(); A.uiClick(); }
+    if (inHub) parent.postMessage({ type: 'du-settings-update', sound: soundOn }, location.origin);
+  }
+
+  // Inside the Dinosaur Universe iframe the Parents' sound setting wins, and the hub
+  // is told when the player changes it here.
+  if (inHub) {
+    window.addEventListener('message', (e) => {
+      if (e.source !== parent || e.origin !== location.origin || !e.data || e.data.type !== 'du-settings') return;
+      if (typeof e.data.sound === 'boolean' && e.data.sound !== soundOn) setSound(e.data.sound);
+    });
   }
 
   function drainEvents(g) {
@@ -459,8 +473,12 @@
   $('title-best').textContent = save.best > 0 ? String(save.best) : '—';
   syncSoundButtons();
 
-  // ---- PWA -----------------------------------------------------------------------------
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // ---- PWA / hub ------------------------------------------------------------------------
+  if (inHub) {
+    // The hub does not focus the frame itself, and a keyboard game needs it.
+    window.focus();
+    parent.postMessage({ type: 'du-ready' }, location.origin);
+  } else if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => { /* offline nicety only */ });
   }
 

@@ -1,8 +1,8 @@
 // The Dino Meadow game types. Each takes a round context `g` from engine.js (see beginRound).
 // Five rounds per play-through; round index drives a gentle difficulty ramp and a change of mechanic.
-import {tokens,colours,shuffle} from './catalog.js?v=du-cac419e11f926281';
-import {dinoSVG} from './art.js?v=du-cac419e11f926281';
-import * as E from './engine.js?v=du-cac419e11f926281';
+import {tokens,colours,shuffle} from './catalog.js?v=du-325dfc8762d34639';
+import {dinoSVG} from './art.js?v=du-325dfc8762d34639';
+import * as E from './engine.js?v=du-325dfc8762d34639';
 
 export const games={};
 const withArticle=(name)=>(/^[aeiou]/i.test(name)?'an ':'a ')+name;

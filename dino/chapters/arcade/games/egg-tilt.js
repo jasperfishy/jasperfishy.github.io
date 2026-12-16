@@ -2,7 +2,7 @@
 // Nobody carries the egg. You lean the whole ridge and gravity does the walking,
 // while the cold reaches for the shell and the wind keeps changing its mind.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-cac419e11f926281';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-325dfc8762d34639';
 
 const STAR = [8, 15, 24];
 const GOAL = 26;

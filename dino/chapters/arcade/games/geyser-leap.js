@@ -2,7 +2,7 @@
 // You do not climb this wall. You stand on a vent, wait for the breath, and
 // let it throw you up the terraces. Read the cycle or the water reads you.
 
-import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-cac419e11f926281';
+import { W, canvasTex, grain, rng, clamp, lerp, MOODS } from '../engine.js?v=du-325dfc8762d34639';
 
 const STAR = [10, 18, 28];
 const STEP = 78;

@@ -12,19 +12,42 @@ the `jasperfishy/jasperfishy.github.io` repo (`main` branch). That repo keeps:
   legacy `games/` folder (old links that its root `public/sw.js` still serves).
 - `dino/`: the published, release-stamped copy built from `public/dino/`.
 
+## Running the tests
+
+`node tests/run-all.cjs --list` prints the inventory: 30 test files, which four are the
+always-on gate, which one is conditional, and which 25 are diagnostics run by hand.
+`node tests/run-all.cjs` runs the four gates. `--tier=all` runs every test including the
+slow playthroughs, `--only=<name>` runs named files, and `--timeout=<seconds>` overrides
+the per-test bound. `tests/` is excluded from the published copy (see above), so none of
+this is ever served to players.
+
+This runner exists because the 25 diagnostics were run by **nothing**. There is no
+`package.json` in this repo and no CI, so no process enumerated `tests/`; every reference
+between test files is a comment. The repo already tracks `tests/last-run.txt`, a snapshot of
+one `hub-integration` pass, so it has the habit of recording a gate result - but nothing
+recorded the diagnostics, and `park-playthrough.cjs` had no recorded run anywhere. On 2026-12-14
+its first recorded run found a renderer crash in the `feed` activity that no gate would ever
+have surfaced. A test nobody runs is a claim of coverage that is never checked.
+
+`run-all.cjs` excludes itself from its own inventory - it runs tests, it is not one - and
+reports a test that cannot start, a test that times out, and a test that exits nonzero as
+three different outcomes. None of them reads as a pass.
+
 ## Release steps
 
-1. Commit and push this repo, after `node tests/hub-integration.cjs` passes.
-   Three sweeps are cheap and each has caught a real defect, so run them first:
-   `node tests/surface-audit.cjs --strict` (a glyph drawn where no layer can
-   swap it), `node tests/claim-audit.cjs --strict` (a typed glyph no layer
-   claims) and `node tests/dom-text-audit.cjs --strict` (logic deciding from DOM
-   text that the object layer has already turned into a photograph; it also
-   re-proves the retired defects with `--selftest`).
+1. Commit and push this repo, after `node tests/run-all.cjs` passes. It runs the
+   four gates in the mode this release requires, and that matters: the three sweeps
+   below must carry `--strict`, because without it each prints its findings and
+   exits 0 — a gate that cannot go red. Hand-running them is the version that
+   misleads. Each sweep is cheap and each has caught a real defect:
+   `surface-audit.cjs` (a glyph drawn where no layer can swap it),
+   `claim-audit.cjs` (a typed glyph no layer claims) and `dom-text-audit.cjs`
+   (logic deciding from DOM text that the object layer has already turned into a
+   photograph; it also re-proves the retired defects with `--selftest`).
    When `update-manager.js` or `sw.js` changes, also run
-   `node tests/update-panel.cjs` (about three minutes: Chromium leaves a minute
-   between being asked for an update and asking the host, so the gate waits it
-   out twice rather than pretending the panel is quick).
+   `node tests/run-all.cjs --only=update-panel` (about three minutes: Chromium
+   leaves a minute between being asked for an update and asking the host, so the
+   gate waits it out twice rather than pretending the panel is quick).
 2. In a clone of `jasperfishy/jasperfishy.github.io` (with `core.autocrlf false`):
    Build from `origin/main` in a fresh worktree
    (`git worktree add -f -B publish-live <path> origin/main`) — the clone's local
@@ -49,6 +72,31 @@ the `jasperfishy/jasperfishy.github.io` repo (`main` branch). That repo keeps:
 6. Commit both `dino/` and `public/dino/`, then push `main`. Pages deploys in
    about a minute. Check `https://jasperfish.com/dino/version.json` shows the
    new revision.
+
+## When the deploy itself fails
+
+`actions/deploy-pages@v4` can create the deployment and then report only
+`Deployment failed, try again later.` with no reason. A successful deploy of
+this site sits in `in_progress` for about a minute; a refused one dies in about
+30 seconds. Four refusals in a row on 2026-12-13, on a commit whose artifact was
+2.3 kB different from the one that deployed 90 minutes earlier, means the fault
+was GitHub's, not the release's. Two traps turn that fault into a worse one:
+
+- **Never `gh run rerun --failed` a Pages deploy.** Re-running the job re-uploads
+  the artifact, and `deploy-pages` then aborts on `Multiple artifacts named
+  "github-pages"` — the original failure becomes unrecoverable, so the run can
+  never go green. Always start a fresh run on the same commit:
+  `gh workflow run static-pages.yml --repo jasperfishy/jasperfishy.github.io --ref main`.
+- **`concurrency.cancel-in-progress: true` on the `pages` group.** Pushing while a
+  deploy is running cancels it, and a cancelled deploy also records a failure.
+  Do not push `main` — including a workflow edit — to "check" on a stuck deploy;
+  wait for it to finish, then dispatch a fresh run.
+
+A refusal leaves `main` correct and the old release serving. Nothing about the
+commit needs re-doing, and the site is not broken by retrying. If GitHub keeps
+refusing, the game can be played from the same code on this machine with
+`node D:/Jasperfish/WORK/scripts/serve-dino-local.cjs`; progress is stored per
+website address, so that is a separate save, not the child's real progress.
 
 ## Rules the website build depends on
 

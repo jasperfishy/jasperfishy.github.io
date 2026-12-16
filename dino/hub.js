@@ -1,8 +1,8 @@
 // Dinosaur Universe — hub shell.
 // Shared state: child name and parent preferences. Chapters receive them via postMessage.
-import { chapters, activities } from './chapters.js?v=du-cac419e11f926281';
-import { heroScene, chapterArt } from './hub-art.js?v=du-cac419e11f926281';
-import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-cac419e11f926281';
+import { chapters, activities } from './chapters.js?v=du-325dfc8762d34639';
+import { heroScene, chapterArt } from './hub-art.js?v=du-325dfc8762d34639';
+import { playRexRoar, stopRexRoar } from './rex-audio.js?v=du-325dfc8762d34639';
 
 const FX = window.DUFX;
 const hub = document.querySelector('#hub');
@@ -56,8 +56,9 @@ function toast(text) {
   toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3500);
 }
 function saveSettings() {
-  try { localStorage.setItem('du-sound', JSON.stringify(settings.sound)); } catch {}
-  try { localStorage.setItem('du-parent-settings', JSON.stringify({ sound: settings.sound, ambience: settings.ambience, difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations })); } catch {}
+  let saved = true;
+  try { localStorage.setItem('du-sound', JSON.stringify(settings.sound)); } catch { saved = false; }
+  try { localStorage.setItem('du-parent-settings', JSON.stringify({ sound: settings.sound, ambience: settings.ambience, difficulty: settings.difficulty, speech: settings.speech, calmCelebrations: settings.calmCelebrations })); } catch { saved = false; }
   const soundButton = document.querySelector('#soundBtn');
   window.DUICONS.set(soundButton, settings.sound ? 'sound' : 'sound-off', {
     size: 20, label: settings.sound ? 'Turn sound off' : 'Turn sound on'
@@ -66,6 +67,7 @@ function saveSettings() {
   applyAmbience();
   if (!settings.sound) stopRexRoar();
   broadcast();
+  return saved;
 }
 function toggleSound() {
   settings.sound = !settings.sound;
@@ -220,11 +222,12 @@ function parentsDialog() {
     settings.sound = document.querySelector('#set-sound').checked;
     settings.speech = document.querySelector('#set-speech').checked;
     settings.calmCelebrations = document.querySelector('#set-calm').checked;
-    try { localStorage.setItem('du-name', name); } catch {}
-    saveSettings();
+    let saved = true;
+    try { localStorage.setItem('du-name', name); } catch { saved = false; }
+    saved = saveSettings() && saved;
     root.innerHTML = '';
     if (stage.hidden) renderMenu();
-    toast('Settings saved.');
+    toast(saved ? 'Settings saved.' : 'Settings could not be saved on this device. They apply for this visit only.');
   };
   document.querySelector('#close-parents').onclick = () => { root.innerHTML = ''; };
 }
@@ -248,15 +251,28 @@ function applyTod() {
 // drive.*, act.* and egg.*. Reading the ledger instead of the old per-world stores
 // means a star earned in any edition of any world lights up the map.
 const LEDGER = { park: 'park', meadow: 'meadow', drive: 'drive', adventures: 'act', 'egg-dash': 'egg', arcade: 'arcade' };
+/* Chapter cards also include the three Phaser arcades, which book their stars under
+ * one exact ledger key (park.arcade, meadow.arcade, act.flight), not a world prefix.
+ * Reading them with the plain LEDGER map left those cards and Journey rows stuck on
+ * "Not visited yet" after a child had played them. */
+const CHAPTER_LEDGER = {
+  ...Object.fromEntries(Object.entries(LEDGER).map(([id, prefix]) => [id, { prefix }])),
+  'park-arcade': { key: 'park.arcade' },
+  'meadow-arcade': { key: 'meadow.arcade' },
+  'adventures-arcade': { key: 'act.flight' },
+};
+function chapterStats(J, id) {
+  const ref = CHAPTER_LEDGER[id];
+  if (!ref) return { stars: 0, played: 0 };
+  if (ref.key) return { stars: J.stars(ref.key), played: J.played(ref.key) };
+  return { stars: J.worldStars(ref.prefix), played: J.worldProgress(ref.prefix).have };
+}
 function progress() {
   const J = window.DUJourney;
   const out = { total: 0, gems: 0, finds: 0, chapter: 0, worlds: {} };
-  for (const id in LEDGER) out.worlds[id] = { stars: 0, played: 0 };
+  for (const id in CHAPTER_LEDGER) out.worlds[id] = { stars: 0, played: 0 };
   if (!J) return out;
-  for (const id in LEDGER) {
-    const p = LEDGER[id];
-    out.worlds[id] = { stars: J.worldStars(p), played: J.worldProgress(p).have };
-  }
+  for (const id in CHAPTER_LEDGER) out.worlds[id] = chapterStats(J, id);
   out.total = J.total(); out.gems = J.gems(); out.finds = storiesSeen(J).length; out.chapter = J.chapter();
   return out;
 }
@@ -426,7 +442,7 @@ function renderMenu() {
             <span class="chapter-sub">${c.subtitle}</span>
             ${!c.artId && chips[c.id] ? `<span class="cc-chip">${chips[c.id]}</span>` : ''}
           </span>
-          ${crystalOf(c.id) ? '<span class="cc-crystal" title="You finished this world\'s story">💎</span>' : ''}
+          ${crystalOf(c.artId || c.id) ? '<span class="cc-crystal" title="You finished this world\'s story">💎</span>' : ''}
       </button>`).join('')}
     </div></section>
     <section class="activities-section">
@@ -504,7 +520,7 @@ function journeyDialog() {
           return `<li><button data-jy-open="${c.id}">
             <span class="jy-icon">${c.icon}</span>
             <span class="jy-what"><b>${escapeHtml(c.title)}</b><i>${w.played ? `${w.played} game${w.played === 1 ? '' : 's'} played` : 'Not visited yet'}</i></span>
-            <span class="jy-stars">${window.DUICONS.stars(Math.min(3, Math.round(w.stars / 3)), { max: 3 })}${w.stars ? ' ' + w.stars + ' ' + window.DUICONS.i('star', { size: 14, filled: true }) : ''}${crystalOf(c.id) ? ' 💎' : ''}</span>
+            <span class="jy-stars">${window.DUICONS.stars(Math.min(3, Math.round(w.stars / 3)), { max: 3 })}${w.stars ? ' ' + w.stars + ' ' + window.DUICONS.i('star', { size: 14, filled: true }) : ''}${crystalOf(c.artId || c.id) ? ' 💎' : ''}</span>
           </button></li>`;
         }).join('')}
       </ul>

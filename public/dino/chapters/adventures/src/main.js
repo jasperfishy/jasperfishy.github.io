@@ -110,8 +110,13 @@ const ACTIVITIES = [
 ];
 
 function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { showToast("This device is low on saved space."); }
-  updateSoundButton();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); updateSoundButton(); return true; }
+  catch (error) {
+    const quota = error && (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED" || error.code === 22 || error.code === 1014);
+    showToast(quota ? "This device is low on saved space, so that change could not be saved." : "This browser would not let the game save on this device, so that change was not kept.");
+    updateSoundButton();
+    return false;
+  }
 }
 
 function notifyHubSettings() {
@@ -405,7 +410,8 @@ function openParentSettings() {
       state.difficulty = card.querySelector("#difficulty").value;
       state.speech = card.querySelector("#speechSetting").checked;
       state.calmCelebrations = card.querySelector("#calmSetting").checked;
-      saveState(); notifyHubSettings(); closeDialog(); showToast("Settings saved for this device.");
+      const saved = saveState(); notifyHubSettings();
+      if (saved) { closeDialog(); showToast("Settings saved for this device."); }
     });
     card.querySelector("#replayWelcome").addEventListener("click", function () { closeDialog(); playIntro(true); });
   });

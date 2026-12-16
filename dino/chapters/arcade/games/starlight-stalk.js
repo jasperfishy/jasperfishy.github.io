@@ -2,7 +2,7 @@
 // Walk the dark lane with the last egg on your back. Noise wakes the hunters;
 // fern cover buys you the seconds you need. The far nest is far.
 
-import { canvasTex, grain, rng, clamp, approach, lerp, W } from '../engine.js?v=du-cac419e11f926281';
+import { canvasTex, grain, rng, clamp, approach, lerp, W } from '../engine.js?v=du-325dfc8762d34639';
 
 const GROUND = 444;
 const GOAL_M = 1500;

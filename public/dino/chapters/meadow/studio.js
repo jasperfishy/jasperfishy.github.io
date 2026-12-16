@@ -102,7 +102,7 @@ function cleanData(a){
 export async function persist(explicit=false){
  if(!art)return;const current=art;
  try{await artWrite(cleanData(current));if(art===current){current.dirty=false;const s=document.querySelector('#art-status');if(s)s.textContent='✓ Your picture is saved on this device.';}if(explicit)env.toast(env.say('Your picture is saved!'));}
- catch{env.toast('Could not save. This device may be out of storage.');}
+ catch(error){const quota=error&&(error.name==='QuotaExceededError'||error.code===22);env.toast(quota?'Could not save: this device is out of storage space.':'Could not save: this browser would not store the picture.');}
 }
 export function flush(){if(art?.dirty)persist();}
 export function close(){flush();art=null;}
@@ -129,7 +129,7 @@ export function studioHTML(a){
  <div class="palette" id="palette">${PALETTE.map(([name,c])=>`<button class="swatch ${c===a.colour?'selected':''}" style="background:${c}" data-pick="${c}" aria-label="${name}" aria-pressed="${c===a.colour}"></button>`).join('')}</div>
  <div class="artboard ${a.tool==='fill'?'':'draw-mode'}" id="artboard">${free?`<svg viewBox="0 0 800 520"><rect id="bgrect" width="800" height="520" fill="${a.bg}"/></svg>`:pageSVG(Number(a.id),a.paint)}<canvas width="800" height="520" aria-label="Drawing area"></canvas><div class="stamp-fx" id="stamp-fx"></div></div>
  <div class="work-tools"><button class="pill" data-studio="undo">↶ Undo</button><button class="pill yellow" data-studio="sparkle">✨ Sparkle!</button><button class="pill primary" data-studio="finish">✓ I am finished!</button></div>
- <p class="subtle" id="art-status">Saved on this device as you colour.</p>
+ <p class="subtle" id="art-status">Saves on this device as you colour.</p>
 </section>`;
 }
 

@@ -409,3 +409,7 @@ body[data-tod="night"] .jy-picks b { color: #f0c46a; }
 .ca-meadow { background: url("assets/environments/jungle.webp") center/cover; }
 .ca-drive { background: url("assets/environments/jungle.webp") center/cover; }
 .ca-park .ca-volc, .ca-park .ca-ground { display:none; }
+.ca-nest { background: url("assets/environments/night.webp") center/cover; }
+.ca-nest-eggs { position: absolute; left: 50%; bottom: 4px; width: 78px; margin-left: -39px; filter: drop-shadow(0 4px 6px rgba(0,0,0,.55)); }
+.ca-nest-meteor { position: absolute; right: 22%; top: 0; width: 24px; animation: ca-nest-fall 2.6s linear infinite; }
+@keyframes ca-nest-fall { 0% { transform: translate(0, -30px) rotate(-25deg) scale(.7); opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { transform: translate(-64px, 110px) rotate(-25deg) scale(1); opacity: 0; } }

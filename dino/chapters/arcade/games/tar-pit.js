@@ -3,7 +3,7 @@
 // at the top of the arc, and lift the hatchlings off the rocks before their
 // bubbles stop rising.
 
-import { canvasTex, grain, rng, clamp, W } from '../engine.js?v=du-cac419e11f926281';
+import { canvasTex, grain, rng, clamp, W } from '../engine.js?v=du-325dfc8762d34639';
 
 const GOAL = 16;
 const STAR = [6, 11, 16];

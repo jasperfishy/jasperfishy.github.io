@@ -1,26 +1,26 @@
-import { registerModule, getModule } from "./module-registry.js?v=du-cac419e11f926281";
-import { awardSticker, albumHTML, getExtras, STICKERS } from "./adv-kit.js?v=du-cac419e11f926281";
-import { mountBuilder } from "./modules/builder.js?v=du-cac419e11f926281";
-import { mountJigsaw } from "./modules/jigsaw.js?v=du-cac419e11f926281";
-import { mountFossil } from "./modules/fossil.js?v=du-cac419e11f926281";
-import { mountMemory } from "./modules/memory.js?v=du-cac419e11f926281";
-import { mountPicnic } from "./modules/picnic.js?v=du-cac419e11f926281";
-import { mountTrail } from "./modules/trail.js?v=du-cac419e11f926281";
-import { mountHatchling } from "./modules/hatchling.js?v=du-cac419e11f926281";
-import { mountShapeSafari } from "./modules/shape-safari.js?v=du-cac419e11f926281";
-import { mountDinoBeat } from "./modules/dino-beat.js?v=du-cac419e11f926281";
-import { mountHabitatBuilder } from "./modules/habitat-builder.js?v=du-cac419e11f926281";
-import { mountStorybook } from "./modules/storybook.js?v=du-cac419e11f926281";
-import { mountDinoDiscoveries, PREHISTORIC_CREATURES, speciesFor } from "./modules/dino-discoveries.js?v=du-cac419e11f926281";
-import { mountDinoCare } from "./modules/dino-care.js?v=du-cac419e11f926281";
-import { mountMummyCozyCorner } from "./modules/mummy-cozy-corner.js?v=du-cac419e11f926281";
-import { mountMoonbeamRescue } from "./modules/moonbeam-rescue.js?v=du-cac419e11f926281";
-import { mountDinoParade } from "./modules/dino-parade.js?v=du-cac419e11f926281";
-import { mountDaddyChase } from "./modules/daddy-chase.js?v=du-cac419e11f926281";
-import { mountDinoQuest } from "./modules/dino-quest.js?v=du-cac419e11f926281";
-import { mountDinoRescue } from "./modules/dino-rescue.js?v=du-cac419e11f926281";
-import { mountDinoConstellations } from "./modules/dino-constellations.js?v=du-cac419e11f926281";
-import { mountSkyMail, mountWeatherWorkshop } from "./modules/wonder-activities.js?v=du-cac419e11f926281";
+import { registerModule, getModule } from "./module-registry.js?v=du-325dfc8762d34639";
+import { awardSticker, albumHTML, getExtras, STICKERS } from "./adv-kit.js?v=du-325dfc8762d34639";
+import { mountBuilder } from "./modules/builder.js?v=du-325dfc8762d34639";
+import { mountJigsaw } from "./modules/jigsaw.js?v=du-325dfc8762d34639";
+import { mountFossil } from "./modules/fossil.js?v=du-325dfc8762d34639";
+import { mountMemory } from "./modules/memory.js?v=du-325dfc8762d34639";
+import { mountPicnic } from "./modules/picnic.js?v=du-325dfc8762d34639";
+import { mountTrail } from "./modules/trail.js?v=du-325dfc8762d34639";
+import { mountHatchling } from "./modules/hatchling.js?v=du-325dfc8762d34639";
+import { mountShapeSafari } from "./modules/shape-safari.js?v=du-325dfc8762d34639";
+import { mountDinoBeat } from "./modules/dino-beat.js?v=du-325dfc8762d34639";
+import { mountHabitatBuilder } from "./modules/habitat-builder.js?v=du-325dfc8762d34639";
+import { mountStorybook } from "./modules/storybook.js?v=du-325dfc8762d34639";
+import { mountDinoDiscoveries, PREHISTORIC_CREATURES, speciesFor } from "./modules/dino-discoveries.js?v=du-325dfc8762d34639";
+import { mountDinoCare } from "./modules/dino-care.js?v=du-325dfc8762d34639";
+import { mountMummyCozyCorner } from "./modules/mummy-cozy-corner.js?v=du-325dfc8762d34639";
+import { mountMoonbeamRescue } from "./modules/moonbeam-rescue.js?v=du-325dfc8762d34639";
+import { mountDinoParade } from "./modules/dino-parade.js?v=du-325dfc8762d34639";
+import { mountDaddyChase } from "./modules/daddy-chase.js?v=du-325dfc8762d34639";
+import { mountDinoQuest } from "./modules/dino-quest.js?v=du-325dfc8762d34639";
+import { mountDinoRescue } from "./modules/dino-rescue.js?v=du-325dfc8762d34639";
+import { mountDinoConstellations } from "./modules/dino-constellations.js?v=du-325dfc8762d34639";
+import { mountSkyMail, mountWeatherWorkshop } from "./modules/wonder-activities.js?v=du-325dfc8762d34639";
 
 const STORAGE_KEY = "dinosaur-universe-player-v1";
 const EMBEDDED = window.self !== window.top;
@@ -110,8 +110,13 @@ const ACTIVITIES = [
 ];
 
 function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { showToast("This device is low on saved space."); }
-  updateSoundButton();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); updateSoundButton(); return true; }
+  catch (error) {
+    const quota = error && (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED" || error.code === 22 || error.code === 1014);
+    showToast(quota ? "This device is low on saved space, so that change could not be saved." : "This browser would not let the game save on this device, so that change was not kept.");
+    updateSoundButton();
+    return false;
+  }
 }
 
 function notifyHubSettings() {
@@ -405,7 +410,8 @@ function openParentSettings() {
       state.difficulty = card.querySelector("#difficulty").value;
       state.speech = card.querySelector("#speechSetting").checked;
       state.calmCelebrations = card.querySelector("#calmSetting").checked;
-      saveState(); notifyHubSettings(); closeDialog(); showToast("Settings saved for this device.");
+      const saved = saveState(); notifyHubSettings();
+      if (saved) { closeDialog(); showToast("Settings saved for this device."); }
     });
     card.querySelector("#replayWelcome").addEventListener("click", function () { closeDialog(); playIntro(true); });
   });
